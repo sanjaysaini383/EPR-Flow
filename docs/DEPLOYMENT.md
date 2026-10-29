@@ -84,6 +84,10 @@ As a platform admin, open **/admin/rules**:
 
 Then open **/admin/recyclers**, check each recycler against the CPCB register, set its status and validity dates, and enter its annual capacity per category. The capacity check depends on these figures.
 
+Online billing is not connected. New organisations start on **Starter**; when a customer buys a plan, set it at **/admin/organizations**. The change is recorded in that organisation's audit log, and its admins see usage against the plan's limits under **Settings → Plan & usage**. Limits are not enforced.
+
+A deleted organisation (Settings → Leave or delete) is only marked deleted. To restore one, clear its `deletedAt` in the database (`UPDATE "Organization" SET "deletedAt" = NULL WHERE slug = '…'`).
+
 ## 6. Optional: Google sign-in
 
 In Google Cloud Console → APIs & Services → Credentials, create an OAuth client of type *Web application*:

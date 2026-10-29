@@ -4,7 +4,7 @@ B2B SaaS for managing Extended Producer Responsibility (EPR) compliance in India
 
 > **Regulatory values in seed data are placeholders.** Verify them against the latest CPCB notification before relying on any calculation.
 
-**Status:** Phases 1–6 complete (foundation, data entry, targets, certificates & fraud checks, AI extraction, reports & reminders). See [docs/PHASE-0-PLAN.md](docs/PHASE-0-PLAN.md) for the full plan.
+**Status:** All seven phases of [the plan](docs/PHASE-0-PLAN.md) are built (foundation, data entry, targets, certificates & fraud checks, AI extraction, reports & reminders, landing page / pricing / consultant view), plus account settings, plan & usage, and leaving or deleting an organisation. What is still missing is listed under [Not built yet](#not-built-yet).
 
 ## Demo
 
@@ -41,7 +41,7 @@ npm run dev                     # http://localhost:3000
 | compliance@demo.eprflow.in | Compliance Manager |
 | consultant@demo.eprflow.in | Consultant |
 | viewer@demo.eprflow.in | Viewer |
-| ops@eprflow.in | Platform admin (edits regulation rules at `/admin/rules`) |
+| ops@eprflow.in | Platform admin: regulation rules, recyclers and organisation plans under `/admin` |
 
 With `SMTP_HOST` empty, emails (e.g. invitations) are printed to the dev server console, and the invite link is also shown in the UI.
 
@@ -55,11 +55,13 @@ Create an OAuth client in Google Cloud Console with redirect URI `http://localho
 |---|---|
 | `npm run dev` | Dev server |
 | `npm test` | Unit tests (Vitest) — domain logic and tenant scoping |
-| `npm run test:e2e` | End-to-end tests (Playwright; needs the seeded Neon `dev` branch, `npx playwright install chromium` once) |
+| `npm run test:e2e` | End-to-end tests (Playwright; needs the seeded Neon `dev` branch, `npx playwright install chromium` once). Not run in CI because they need a database |
 | `npm run typecheck` / `npm run lint` | Static checks |
 | `npm run db:migrate` | Create/apply migrations in dev |
 | `npm run db:seed` | Seed reference data and the demo company |
 | `npm run db:studio` | Browse the database |
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs typecheck, lint and unit tests on every push to `main` and on pull requests.
 
 ## Project layout
 
@@ -161,6 +163,7 @@ Builders are pure functions ([src/lib/domain/reports/build.ts](src/lib/domain/re
 | Audit trail | Every change logged with actor, IP and user agent; secrets are stripped from logged values |
 | Secrets | Invite tokens stored as SHA-256 hashes; env vars validated at startup ([env.ts](src/lib/env.ts)) |
 | Password reset | One-time link valid 1 hour, token stored hashed, same response for unknown emails, rate-limited; a reset signs the account out of every other session |
+| Password change | On `/account`: needs the current password, wrong attempts rate-limited per user, signs out every other session |
 
 ## Deploying (Vercel + Neon)
 
@@ -169,4 +172,23 @@ See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for the full guide: Neon branch
 ## Consultant view and pricing
 
 - `/consultant` lists every company a user belongs to — status, remaining obligation, EC risk, alerts, approvals waiting and the next deadline — worst first. It is linked from the organisation switcher for users in more than one company.
-- `/pricing` and the landing page show the Starter / Growth / Enterprise plans from [src/lib/pricing.ts](src/lib/pricing.ts). Prices are indicative and limits are informational; billing is not connected.
+- `/pricing` and the landing page show the Starter / Growth / Enterprise plans from [src/lib/pricing.ts](src/lib/pricing.ts); their numeric limits (members, GSTINs, waste streams, AI extractions per FY) are in [src/lib/domain/plans.ts](src/lib/domain/plans.ts). Prices are indicative.
+- **Settings → Plan & usage** shows each organisation's usage against its plan and says which plan would cover it. Limits are informational: nothing is blocked. Billing is not connected, so platform admins set plans at `/admin/organizations` (recorded in the organisation's audit log).
+
+## Accounts and organisations
+
+- `/account` (user menu → Account settings): change your name or password, see your sign-in methods and the organisations you belong to. Google-only accounts add a password through "Forgot password".
+- **Settings → Leave or delete**: any member can leave (the last admin must promote someone first). An admin can delete the organisation after typing its name. Deletion is soft: the organisation disappears for its members, cron jobs, reminders and invitations, but its records are kept, and its certificate numbers still count in cross-organisation duplicate checks. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) to restore one.
+
+## Not built yet
+
+| Gap | Today |
+|---|---|
+| Online billing and payments | Plans are set by a platform admin; plan limits are shown but not enforced |
+| Email verification at signup | Any email address can sign up; invited members prove their address through the invite link |
+| Automatic WhatsApp reminders | Deadlines have a share button with ready-made text (`wa.me` link); reminders are sent by email |
+| S3 / Cloudflare R2 storage driver | Vercel Blob in production, Postgres for local development |
+| Postgres row-level security | Tenant isolation is enforced by the tenant-scoped Prisma client and membership checks (the plan lists RLS as optional hardening) |
+| Restoring a deleted organisation in the UI | A database update; see the deployment guide |
+| End-to-end tests in CI | Run locally against the Neon `dev` branch |
+| Verified regulation values | Every seeded rule is a placeholder until a platform admin verifies it against the latest CPCB notification |

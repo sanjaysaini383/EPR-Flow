@@ -1,6 +1,6 @@
 # EPRFlow — Phase 0 Plan
 
-Status: **approved** (defaults accepted; deployment changed to Vercel + Neon). The Prisma schema draft is in [`prisma/schema.prisma`](../prisma/schema.prisma).
+Status: **approved** (defaults accepted; deployment changed to Vercel + Neon). All phases are built; remaining gaps are listed in the README under "Not built yet". The Prisma schema draft is in [`prisma/schema.prisma`](../prisma/schema.prisma).
 
 ## 1. Stack decisions
 
@@ -162,9 +162,10 @@ Each check is a pure function in `lib/domain/fraud/checks.ts` that takes a certi
 | `/o/[org]/calendar` | Deadlines + reminders | 6 |
 | `/o/[org]/alerts` | Alert inbox | 3 |
 | `/o/[org]/audit-log` | Filterable audit trail | 6 |
-| `/o/[org]/settings/*` | Organization, members & roles, budgets, billing | 1 / 3 / 7 |
+| `/o/[org]/settings/*` | Organization (incl. leave / delete), members & roles, budgets, plan & usage (billing not connected) | 1 / 3 / 7 / follow-up |
+| `/account` | Name, password, sign-in methods | follow-up |
 | `/consultant` | All client orgs at a glance | 7 |
-| `/admin/rules`, `/admin/recyclers` | Platform admin: edit rules, verify recyclers | 3 / 4 |
+| `/admin/rules`, `/admin/recyclers`, `/admin/organizations` | Platform admin: edit rules, verify recyclers, set plans | 3 / 4 / follow-up |
 | `/api/auth/[...nextauth]`, `/api/files/[id]`, `/api/exports/[type]` | Route handlers | 1 / 4 / 6 |
 
 ## 8. Role matrix

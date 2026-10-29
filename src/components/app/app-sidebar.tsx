@@ -49,7 +49,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -108,7 +107,6 @@ export function AppSidebar({ org, orgs, user }: { org: Org; orgs: Org[]; user: U
                           <span>{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
-                      {item.phase && <SidebarMenuBadge className="rounded-full border px-1.5 text-[10px] font-normal text-muted-foreground">Soon</SidebarMenuBadge>}
                     </SidebarMenuItem>
                   );
                 })}

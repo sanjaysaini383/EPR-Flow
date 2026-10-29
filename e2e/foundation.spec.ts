@@ -81,8 +81,8 @@ test.describe("roles and members", () => {
     await login(page, "compliance@demo.eprflow.in");
     await page.getByRole("link", { name: "Certificates" }).click();
     await expect(page.getByRole("heading", { name: "EPR certificates" })).toBeVisible();
-    // Streams behind the loading skeleton, so the status is 200 + noindex; the UI shows the 404.
-    await page.goto(`/o/${DEMO_ORG}/not-a-section`);
+    const response = await page.goto(`/o/${DEMO_ORG}/not-a-section`);
+    expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });
 });

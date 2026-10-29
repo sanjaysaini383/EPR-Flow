@@ -1,5 +1,5 @@
-/** Sidebar navigation. `phase` marks sections that are placeholders until that build phase ships. */
-export type NavItem = { label: string; path: string; icon: NavIcon; phase?: number };
+/** Sidebar navigation; the breadcrumb takes its labels from here too. */
+export type NavItem = { label: string; path: string; icon: NavIcon };
 export type NavGroup = { label: string; items: NavItem[] };
 
 export type NavIcon =
