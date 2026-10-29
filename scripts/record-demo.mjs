@@ -191,11 +191,6 @@ async function switchSession(context, cookies) {
   await context.addCookies(cookies);
 }
 
-async function setTheme(page, name) {
-  await click(page, page.getByRole("button", { name: "Change theme" }).first(), 200);
-  await click(page, page.getByRole("menuitem", { name }), 500);
-}
-
 async function warmUp(cookies) {
   const header = { cookie: cookies.map((c) => `${c.name}=${c.value}`).join("; ") };
   for (const r of ["/dashboard", "/targets", "/alerts", "/extractions", "/certificates", "/reports", "/calendar", "/audit-log"]) {
