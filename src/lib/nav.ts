@@ -18,7 +18,8 @@ export type NavIcon =
   | "audit"
   | "settings"
   | "members"
-  | "budgets";
+  | "budgets"
+  | "plan";
 
 export const NAV: NavGroup[] = [
   {
@@ -60,6 +61,7 @@ export const NAV: NavGroup[] = [
       { label: "Organization", path: "settings", icon: "settings" },
       { label: "Members", path: "settings/members", icon: "members" },
       { label: "Budgets", path: "settings/budgets", icon: "budgets" },
+      { label: "Plan & usage", path: "settings/plan", icon: "plan" },
     ],
   },
 ];

@@ -9,6 +9,7 @@ import {
   FactoryIcon,
   FileCheck2Icon,
   FileSpreadsheetIcon,
+  GaugeIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   LayoutGridIcon,
@@ -73,6 +74,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   settings: SettingsIcon,
   members: UsersIcon,
   budgets: WalletIcon,
+  plan: GaugeIcon,
 };
 
 type Org = { id: string; slug: string; name: string; role: Role };

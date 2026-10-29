@@ -22,8 +22,8 @@ export default async function OrganizationSettingsPage({ params }: PageProps<"/o
           <span className="flex items-center gap-2">
             Plan <Badge variant="secondary">{planName(org.plan)}</Badge>
           </span>
-          <Link href="/pricing" className="text-primary underline-offset-4 hover:underline">
-            Compare plans
+          <Link href={`/o/${orgSlug}/settings/plan`} className="text-primary underline-offset-4 hover:underline">
+            Plan & usage
           </Link>
         </CardContent>
       </Card>

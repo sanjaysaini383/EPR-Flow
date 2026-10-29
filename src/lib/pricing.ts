@@ -1,9 +1,10 @@
 /**
  * Plans shown on the landing and pricing pages and in organisation settings.
  * Prices are indicative (INR per organisation per year, excluding GST) and limits
- * are informational for now — billing is not connected yet.
+ * are informational for now — billing is not connected yet. The numeric limits
+ * behind the feature lists are in src/lib/domain/plans.ts.
  */
-export type PlanId = "STARTER" | "GROWTH" | "ENTERPRISE";
+import type { PlanId } from "@/lib/domain/plans";
 
 export type PlanSpec = {
   id: PlanId;

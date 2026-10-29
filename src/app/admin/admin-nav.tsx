@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/admin/rules", label: "Regulation rules" },
   { href: "/admin/recyclers", label: "Recyclers" },
+  { href: "/admin/organizations", label: "Organizations" },
 ];
 
 export function AdminNav() {

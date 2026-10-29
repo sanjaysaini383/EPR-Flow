@@ -90,6 +90,7 @@ async function seedDemoCompany() {
       headOfficeState: "MH",
       cpcbRegistrationNo: "DEMO-PIBO-0001",
       onboardingCompletedAt: new Date(),
+      plan: "GROWTH", // multi-GSTIN, multi-stream and AI extraction are Growth features
       gstRegistrations: {
         create: [
           { gstin: demoGstin("27", pan), stateCode: "MH", legalName: "Demo Consumer Goods Pvt Ltd" },
@@ -151,6 +152,7 @@ async function seedSecondClient(consultantId: string, password: string) {
       headOfficeState: "GJ",
       cpcbRegistrationNo: "DEMO-PIBO-0002",
       onboardingCompletedAt: new Date(),
+      plan: "GROWTH", // multi-GSTIN, multi-stream and AI extraction are Growth features
       gstRegistrations: {
         create: [
           { gstin: demoGstin("24", pan), stateCode: "GJ", legalName: "GreenPack Industries Ltd" },
