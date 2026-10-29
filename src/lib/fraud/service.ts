@@ -125,7 +125,7 @@ const rank = (s: string) => (s === "HIGH" ? 3 : s === "MEDIUM" ? 2 : 1);
  */
 export async function refreshOpenCertificates(getDb: (orgId: string) => TenantDb, now = new Date()) {
   const open = await prisma.certificate.findMany({
-    where: { deletedAt: null, status: { in: ["DRAFT", "PENDING_APPROVAL"] } },
+    where: { deletedAt: null, status: { in: ["DRAFT", "PENDING_APPROVAL"] }, organization: { deletedAt: null } },
     select: { id: true, organizationId: true },
     take: 2000,
   });

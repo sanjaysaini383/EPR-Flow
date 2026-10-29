@@ -27,28 +27,52 @@ export function makeGstin(stateGst: string, pan: string) {
 }
 
 /**
- * Creates a throwaway company with one Admin (`e2e-…@example.com`, removed by the global
- * teardown) straight in the database, for tests that must not touch the demo companies.
+ * Creates a throwaway company straight in the database, for tests that must not touch the
+ * demo companies: an Admin plus one user per extra role, all `e2e-…@example.com` (the global
+ * teardown removes them and every organisation they belong to). Everyone shares one password.
  */
-export async function createE2eCompany(label: string) {
+export async function createE2eCompany(label: string, extraRoles: string[] = []) {
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
-  const company = { name: `E2E ${label} ${stamp}`, slug: `e2e-${label.toLowerCase()}-${stamp}`, email: `e2e-${label.toLowerCase()}-${stamp}@example.com`, password: "Harbour-Lamp-2026" };
+  const key = label.toLowerCase();
+  const id = `e2eo${stamp}`;
+  const password = "Harbour-Lamp-2026";
+  const people = ["ADMIN", ...extraRoles].map((role, i) => ({
+    id: `e2eu${stamp}${i}`,
+    role,
+    email: i === 0 ? `e2e-${key}-${stamp}@example.com` : `e2e-${key}-${stamp}-${role.toLowerCase()}@example.com`,
+  }));
+  const company = { id, name: `E2E ${label} ${stamp}`, slug: `e2e-${key}-${stamp}`, email: people[0].email, password, members: people.slice(1) };
+
   const client = new Client({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL });
   await client.connect();
   try {
-    await client.query(`INSERT INTO "User" (id, name, email, "passwordHash", "updatedAt") VALUES ($1, $2, $3, $4, now())`, [
-      `e2eu${stamp}`,
-      `E2E ${label} Admin`,
-      company.email,
-      await hash(company.password),
-    ]);
     await client.query(
       `INSERT INTO "Organization" (id, slug, name, "entityTypes", "headOfficeState", "onboardingCompletedAt", "updatedAt") VALUES ($1, $2, $3, '{BRAND_OWNER}', 'KA', now(), now())`,
-      [`e2eo${stamp}`, company.slug, company.name],
+      [id, company.slug, company.name],
     );
-    await client.query(`INSERT INTO "Membership" (id, "organizationId", "userId", role) VALUES ($1, $2, $3, 'ADMIN')`, [`e2em${stamp}`, `e2eo${stamp}`, `e2eu${stamp}`]);
+    const passwordHash = await hash(password);
+    for (const person of people) {
+      await client.query(`INSERT INTO "User" (id, name, email, "passwordHash", "updatedAt") VALUES ($1, $2, $3, $4, now())`, [
+        person.id,
+        `E2E ${label} ${person.role}`,
+        person.email,
+        passwordHash,
+      ]);
+      await client.query(`INSERT INTO "Membership" (id, "organizationId", "userId", role) VALUES ($1, $2, $3, $4)`, [`m${person.id}`, id, person.id, person.role]);
+    }
   } finally {
     await client.end();
   }
   return company;
+}
+
+/** Runs one query against the dev database (for checks the UI cannot show). */
+export async function queryDb<T>(sql: string, values: unknown[] = []): Promise<T[]> {
+  const client = new Client({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    return (await client.query(sql, values)).rows as T[];
+  } finally {
+    await client.end();
+  }
 }

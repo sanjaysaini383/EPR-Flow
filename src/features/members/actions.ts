@@ -129,9 +129,10 @@ export async function changeRoleAction(orgSlug: string, membershipId: string, ro
 }
 
 export async function removeMemberAction(orgSlug: string, membershipId: string): Promise<ActionState> {
+  let removedSelf = false;
   try {
     const { db, org, user } = await requirePermission(orgSlug, "members.manage");
-    return await db.$transaction(async (tx) => {
+    const result = await db.$transaction(async (tx): Promise<ActionState> => {
       const membership = await tx.membership.findUnique({ where: { id: membershipId } });
       if (!membership) return { error: "Member not found." };
       if (membership.role === "ADMIN") {
@@ -147,12 +148,16 @@ export async function removeMemberAction(orgSlug: string, membershipId: string):
         entityId: membershipId,
         before: { userId: membership.userId, role: membership.role },
       });
+      removedSelf = membership.userId === user.id;
       revalidatePath(`/o/${orgSlug}/settings/members`);
       return { ok: true, message: "Member removed." };
     });
+    // An admin who removed themselves can no longer open this organization.
+    if (!removedSelf) return result;
   } catch (error) {
     return handleActionError(error);
   }
+  redirect("/o");
 }
 
 /** Accepting happens before the user is a member, so it uses the base client and checks the token itself. */

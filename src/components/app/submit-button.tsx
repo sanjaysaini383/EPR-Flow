@@ -12,7 +12,7 @@ export function SubmitButton({
   const { pending: formPending } = useFormStatus();
   const pending = pendingProp ?? formPending;
   return (
-    <Button type="submit" disabled={pending || props.disabled} {...props}>
+    <Button type="submit" {...props} disabled={pending || props.disabled}>
       {pending && <Loader2Icon className="animate-spin" />}
       {children}
     </Button>
