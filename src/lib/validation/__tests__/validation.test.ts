@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeCallbackUrl, signupSchema } from "../auth";
+import { changePasswordSchema, profileSchema, safeCallbackUrl, signupSchema } from "../auth";
 import { cleanText } from "../common";
 import { deadlineSchema } from "../deadline";
 import { organizationDetailsSchema } from "../organization";
@@ -44,6 +44,22 @@ describe("signupSchema", () => {
 
   it("rejects names made only of invisible characters", () => {
     expect(signupSchema.safeParse({ ...base, name: `${cp(0x200b)}${cp(0x200b)}` }).success).toBe(false);
+  });
+});
+
+describe("account forms", () => {
+  it("cleans the profile name like every other text field", () => {
+    expect(profileSchema.parse({ name: `  Asha${cp(0x200b)} Rao ` })).toEqual({ name: "Asha Rao" });
+    expect(profileSchema.safeParse({ name: "A" }).success).toBe(false);
+  });
+
+  it("needs the current password and a new, different, strong one", () => {
+    const issues = (currentPassword: string, newPassword: string) =>
+      changePasswordSchema.safeParse({ currentPassword, newPassword }).error?.issues.map((i) => i.message) ?? [];
+    expect(issues("", "GoodPass12345")).toContain("Enter your current password");
+    expect(issues("OldPass12345", "short1")).toContain("Use at least 10 characters");
+    expect(issues("SamePass12345", "SamePass12345")).toContain("Choose a password different from your current one");
+    expect(changePasswordSchema.safeParse({ currentPassword: "OldPass12345", newPassword: "NewPass67890" }).success).toBe(true);
   });
 });
 

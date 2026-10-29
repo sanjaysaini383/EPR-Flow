@@ -21,6 +21,8 @@ export const LIMITS = {
   acceptInvitePerIp: { limit: 20, windowSeconds: 15 * 60 },
   passwordResetPerIp: { limit: 10, windowSeconds: 60 * 60 },
   passwordResetPerEmail: { limit: 3, windowSeconds: 60 * 60 },
+  // Wrong current-password attempts on the account page (a stolen session must not brute-force it).
+  passwordChangePerUser: { limit: 5, windowSeconds: 15 * 60 },
   importPerOrg: { limit: 60, windowSeconds: 60 * 60 },
   reportPerUser: { limit: 60, windowSeconds: 60 * 60 },
   // Each extraction is an AI API call (paid, or limited on free tiers).

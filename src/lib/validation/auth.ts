@@ -51,6 +51,19 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 
+export const profileSchema = z.object({ name: text("Full name", { min: 2, max: 100 }) });
+
+/** Changing the password while signed in still asks for the current one. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string({ message: "Enter your current password" }).min(1, "Enter your current password").max(128, "Password is too long"),
+    newPassword: passwordSchema,
+  })
+  .refine((d) => d.newPassword !== d.currentPassword, {
+    path: ["newPassword"],
+    message: "Choose a password different from your current one",
+  });
+
 export function safeCallbackUrl(value: unknown, fallback = "/o"): string {
   return typeof value === "string" && /^\/(?![/\\])/.test(value) ? value : fallback;
 }

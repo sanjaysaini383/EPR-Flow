@@ -20,6 +20,7 @@ const eslintConfig = defineConfig([
       "src/app/onboarding/**",
       "src/app/(auth)/**",
       "src/features/members/actions.ts",
+      "src/features/account/**", // the user's own profile, not tenant data
       "src/app/admin/**",
     ],
     rules: {

@@ -29,7 +29,7 @@ export default async function globalTeardown() {
     await client.query(`DELETE FROM "StoredFile" WHERE kind = 'CERTIFICATE_PDF' AND "fileName" = 'certificate.pdf' AND NOT EXISTS (SELECT 1 FROM "Certificate" c WHERE c."fileId" = "StoredFile".id)`);
     await client.query(`DELETE FROM "Recycler" WHERE name LIKE 'E2E Recycler %'`);
     await client.query(`DELETE FROM "AuditLog" WHERE "organizationId" IS NULL AND action = 'rule.new_version' AND "actorId" = (SELECT id FROM "User" WHERE email = 'ops@eprflow.in')`);
-    await client.query(`DELETE FROM "RateLimit" WHERE key LIKE 'login:%' OR key LIKE 'signup:%' OR key LIKE 'invite%' OR key LIKE 'import%' OR key LIKE 'report:%' OR key LIKE 'extract:%' OR key LIKE 'reset:%'`);
+    await client.query(`DELETE FROM "RateLimit" WHERE key LIKE 'login:%' OR key LIKE 'signup:%' OR key LIKE 'invite%' OR key LIKE 'import%' OR key LIKE 'report:%' OR key LIKE 'extract:%' OR key LIKE 'reset:%' OR key LIKE 'password-change:%'`);
   } finally {
     await client.end();
   }

@@ -21,6 +21,7 @@ import {
   SettingsIcon,
   TagIcon,
   TargetIcon,
+  UserCogIcon,
   UsersIcon,
   WalletIcon,
   ShieldIcon,
@@ -205,6 +206,11 @@ function UserMenu({ user }: { user: User }) {
                 <DropdownMenuSeparator />
               </>
             )}
+            <DropdownMenuItem asChild>
+              <Link href="/account">
+                <UserCogIcon /> Account settings
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <form action={signOutAction} className="w-full">
                 <button type="submit" className="flex w-full items-center gap-2">
