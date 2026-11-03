@@ -109,6 +109,8 @@ describe("Gemini provider", () => {
 
     generateContent.mockRejectedValueOnce(new (ApiError as unknown as new (o: { status: number }) => Error)({ status: 429 }));
     await expect(run()).rejects.toThrow("free AI quota");
+    generateContent.mockRejectedValueOnce(new (ApiError as unknown as new (o: { status: number }) => Error)({ status: 503 }));
+    await expect(run()).rejects.toThrow("busy right now");
     generateContent.mockResolvedValueOnce(reply(certificate, "SAFETY"));
     await expect(run()).rejects.toThrow("declined");
     generateContent.mockResolvedValueOnce(reply(certificate, "MAX_TOKENS"));

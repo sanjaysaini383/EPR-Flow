@@ -63,6 +63,7 @@ export function geminiProvider(apiKey: string): ExtractionProvider {
           if (error.status === 401 || error.status === 403) throw new ExtractionError("The Gemini API key is invalid. Check GEMINI_API_KEY.");
           if (error.status === 429) throw new ExtractionError("The free AI quota is used up for now. Try again in a minute, or enter the details by hand.");
           if (error.status === 400) throw new ExtractionError("The document could not be read (it may be encrypted, corrupted or too large).");
+          if (error.status === 503) throw new ExtractionError("The AI service is busy right now. Try again in a minute, or enter the details by hand.");
           throw new ExtractionError(`The AI service returned an error (${error.status}). Try again later.`);
         }
         throw error;
