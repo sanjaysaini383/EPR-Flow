@@ -43,7 +43,7 @@ Nothing here uses Docker: the app runs as Vercel functions, data lives in Neon P
 | `BLOB_READ_WRITE_TOKEN` | yes | Added by the Blob integration |
 | `STORAGE_DRIVER` | – | `blob` (default) |
 | `GEMINI_API_KEY` | for AI (free) | From aistudio.google.com/apikey. Free tier has daily limits, and Google may use free-tier content to improve its products — enable billing on the key for confidential customer documents. |
-| `GEMINI_MODEL` | – | Defaults to `gemini-2.5-flash` |
+| `GEMINI_MODEL` | – | Defaults to `gemini-3.5-flash-lite` |
 | `ANTHROPIC_API_KEY` | for AI (paid) | From console.anthropic.com. Takes precedence over Gemini when both are set. |
 | `ANTHROPIC_MODEL` | – | Defaults to `claude-opus-5-5` |
 | `AI_PROVIDER` | – | `gemini` or `claude` to force one provider |

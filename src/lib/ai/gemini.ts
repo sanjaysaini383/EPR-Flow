@@ -6,7 +6,7 @@ import { certificateExtractionSchema, invoiceExtractionSchema } from "./schemas"
 import { ExtractionError, type ExtractionProvider } from "./types";
 
 /** Default Gemini model (available on the free tier); override with GEMINI_MODEL. */
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 type Json = Record<string, unknown>;
 

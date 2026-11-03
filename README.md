@@ -120,7 +120,7 @@ The **recycler directory** shows verification, capacity use across EPRFlow, rati
 
 `/o/[org]/extractions`: upload an EPR certificate or an invoice; the AI reads it after the upload responds (`after()`), and the reviewer checks every value next to the document. Low-confidence fields and the model's warnings are listed; nothing is saved until the reviewer approves — certificates become drafts (then the normal approval and fraud checks), invoice lines become material entries (source "AI").
 
-- Providers: **Google Gemini** (`GEMINI_API_KEY`, free tier, model `GEMINI_MODEL`, default `gemini-2.5-flash`) or **Anthropic Claude** (`ANTHROPIC_API_KEY`, model `ANTHROPIC_MODEL`, default `claude-opus-5-5`, with server-side refusal fallback). Claude is used when both keys are set; `AI_PROVIDER=gemini|claude` forces one. Both get the same prompt and JSON schema, and every reply is validated with Zod; token usage is stored per document.
+- Providers: **Google Gemini** (`GEMINI_API_KEY`, free tier, model `GEMINI_MODEL`, default `gemini-3.5-flash-lite`) or **Anthropic Claude** (`ANTHROPIC_API_KEY`, model `ANTHROPIC_MODEL`, default `claude-opus-5-5`, with server-side refusal fallback). Claude is used when both keys are set; `AI_PROVIDER=gemini|claude` forces one. Both get the same prompt and JSON schema, and every reply is validated with Zod; token usage is stored per document.
 - Gemini's free tier has daily request limits, and Google may use free-tier content to improve its products — use a paid key for confidential customer documents in production.
 - Without any key the upload still works and the values are entered by hand.
 - `AI_PROVIDER=fake` (development only) returns fixed sample data; the e2e tests use it.
