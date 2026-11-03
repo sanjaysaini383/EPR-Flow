@@ -43,7 +43,7 @@ npm run dev                     # http://localhost:3000
 | viewer@demo.eprflow.in | Viewer |
 | ops@eprflow.in | Platform admin: regulation rules, recyclers and organisation plans under `/admin` |
 
-With `SMTP_HOST` empty, emails (e.g. invitations) are printed to the dev server console, and the invite link is also shown in the UI.
+With `SMTP_HOST` empty, emails (e.g. invitations) are printed to the dev server console, and the invite link is also shown in the UI. To see the real emails without sending them to anyone, put Mailtrap Sandbox SMTP credentials in `.env` (see `.env.example`): every message lands in your Sandbox inbox.
 
 ### Google login (optional)
 

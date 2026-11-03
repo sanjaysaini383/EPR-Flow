@@ -38,7 +38,7 @@ Nothing here uses Docker: the app runs as Vercel functions, data lives in Neon P
 | `APP_URL` | yes | `https://your-domain.in` — used in emails and reminder links |
 | `AUTH_URL` | yes | Same as `APP_URL` |
 | `CRON_SECRET` | yes | `openssl rand -hex 32`. Vercel sends it to the cron route automatically. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | yes | From your SMTP provider. Without them invitations and reminders are not delivered. Mailtrap: `live.smtp.mailtrap.io`, `587`, `api`, and the sending domain's API token as the password. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | yes | From your SMTP provider. Without them invitations and reminders are not delivered. Mailtrap: `live.smtp.mailtrap.io`, `587`, `api`, and the sending domain's API token as the password. For Preview deployments, Mailtrap Sandbox credentials (`sandbox.smtp.mailtrap.io`) catch every email instead of delivering it. |
 | `EMAIL_FROM` | yes | e.g. `EPRFlow <no-reply@your-domain.in>` — a sender your provider has verified (SPF/DKIM). Not Mailtrap's demo domain: it only delivers to the account owner's address. |
 | `BLOB_READ_WRITE_TOKEN` | yes | Added by the Blob integration |
 | `STORAGE_DRIVER` | – | `blob` (default) |
