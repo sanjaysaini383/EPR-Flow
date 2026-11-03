@@ -3,7 +3,7 @@ import { REMINDER_ROLES } from "@/features/calendar/service";
 import { prisma } from "@/lib/db/client";
 import { reminderEmail } from "@/lib/domain/deadlines/messages";
 import { daysUntil, istToday } from "@/lib/domain/deadlines/schedule";
-import { appUrl, sendEmail } from "@/lib/email/send";
+import { appUrl, isEmailConfigured, sendEmail } from "@/lib/email/send";
 
 const BATCH = 500;
 
@@ -61,7 +61,7 @@ export async function sendDueReminders(now = new Date()) {
       result.failed++;
       await prisma.reminder.update({
         where: { id: r.id },
-        data: { status: "FAILED", error: process.env.SMTP_HOST ? "The mail server rejected the message" : "Email is not configured (SMTP_HOST is unset)" },
+        data: { status: "FAILED", error: isEmailConfigured() ?"The mail server rejected the message" : "Email is not configured (SMTP_HOST is unset)" },
       });
     }
   }

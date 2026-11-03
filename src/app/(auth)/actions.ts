@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db/client";
 import { LIMITS, rateLimit, resetRateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/request";
 import { audit } from "@/lib/audit";
-import { appUrl, sendEmail } from "@/lib/email/send";
+import { appUrl, isEmailConfigured, sendEmail } from "@/lib/email/send";
 import { forgotPasswordSchema, loginSchema, resetPasswordSchema, safeCallbackUrl, signupSchema } from "@/lib/validation/auth";
 
 const RESET_TTL_MS = 60 * 60 * 1000;
@@ -102,7 +102,7 @@ export async function requestPasswordResetAction(_prev: ActionState, formData: F
         ].join("\n"),
       });
       // Without SMTP in development, print the link so the flow can still be tested.
-      if (!process.env.SMTP_HOST && process.env.NODE_ENV !== "production") console.info(`[email] password reset link for ${email}: ${link}`);
+      if (!isEmailConfigured() && process.env.NODE_ENV !== "production") console.info(`[email] password reset link for ${email}: ${link}`);
     }
   } catch (error) {
     return handleActionError(error);
