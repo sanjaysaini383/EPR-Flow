@@ -102,6 +102,36 @@ describe("Gemini provider", () => {
     expect(result.data).toMatchObject({ certificateNumber: "EPR/KA-0177/2026/000519" });
   });
 
+  it("retries once on the fallback model when the main model is overloaded", async () => {
+    process.env.GEMINI_MODEL = "main-model";
+    process.env.GEMINI_FALLBACK_MODEL = "backup-model";
+    const { geminiProvider } = await import("@/lib/ai/gemini");
+    const { ApiError } = await import("@google/genai");
+    generateContent.mockRejectedValueOnce(new (ApiError as unknown as new (o: { status: number }) => Error)({ status: 503 })).mockResolvedValueOnce(reply(certificate));
+
+    const result = await geminiProvider("key").extract(pdf);
+    expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual(["main-model", "backup-model"]);
+    expect(result).toMatchObject({ model: "backup-model", data: { certificateNumber: "EPR/KA-0177/2026/000519" } });
+  });
+
+  it("does not retry on request errors, or when the fallback is the same model", async () => {
+    const { geminiProvider } = await import("@/lib/ai/gemini");
+    const { ApiError } = await import("@google/genai");
+    const apiError = (status: number) => new (ApiError as unknown as new (o: { status: number }) => Error)({ status });
+
+    process.env.GEMINI_MODEL = "main-model";
+    process.env.GEMINI_FALLBACK_MODEL = "backup-model";
+    generateContent.mockRejectedValueOnce(apiError(400));
+    await expect(geminiProvider("key").extract(pdf)).rejects.toThrow("could not be read");
+    expect(generateContent).toHaveBeenCalledTimes(1);
+
+    generateContent.mockReset();
+    process.env.GEMINI_FALLBACK_MODEL = "main-model";
+    generateContent.mockRejectedValueOnce(apiError(503));
+    await expect(geminiProvider("key").extract(pdf)).rejects.toThrow("busy right now");
+    expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
   it("explains quota, safety blocks, truncation and malformed replies", async () => {
     const { geminiProvider } = await import("@/lib/ai/gemini");
     const { ApiError } = await import("@google/genai");
@@ -109,7 +139,8 @@ describe("Gemini provider", () => {
 
     generateContent.mockRejectedValueOnce(new (ApiError as unknown as new (o: { status: number }) => Error)({ status: 429 }));
     await expect(run()).rejects.toThrow("free AI quota");
-    generateContent.mockRejectedValueOnce(new (ApiError as unknown as new (o: { status: number }) => Error)({ status: 503 }));
+    const busy = () => new (ApiError as unknown as new (o: { status: number }) => Error)({ status: 503 });
+    generateContent.mockRejectedValueOnce(busy()).mockRejectedValueOnce(busy()); // main and fallback both busy
     await expect(run()).rejects.toThrow("busy right now");
     generateContent.mockResolvedValueOnce(reply(certificate, "SAFETY"));
     await expect(run()).rejects.toThrow("declined");

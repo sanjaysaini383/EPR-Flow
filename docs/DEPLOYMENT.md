@@ -44,6 +44,7 @@ Nothing here uses Docker: the app runs as Vercel functions, data lives in Neon P
 | `STORAGE_DRIVER` | – | `blob` (default) |
 | `GEMINI_API_KEY` | for AI (free) | From aistudio.google.com/apikey. Free tier has daily limits, and Google may use free-tier content to improve its products — enable billing on the key for confidential customer documents. |
 | `GEMINI_MODEL` | – | Defaults to `gemini-3.5-flash-lite` |
+| `GEMINI_FALLBACK_MODEL` | – | Tried once when the main model is overloaded (5xx). Defaults to `gemini-3.1-flash-lite`; set it to the same value as `GEMINI_MODEL` to turn the retry off. |
 | `ANTHROPIC_API_KEY` | for AI (paid) | From console.anthropic.com. Takes precedence over Gemini when both are set. |
 | `ANTHROPIC_MODEL` | – | Defaults to `claude-opus-5-5` |
 | `AI_PROVIDER` | – | `gemini` or `claude` to force one provider |

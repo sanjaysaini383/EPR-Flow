@@ -7,6 +7,8 @@ import { ExtractionError, type ExtractionProvider } from "./types";
 
 /** Default Gemini model (available on the free tier); override with GEMINI_MODEL. */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+/** Tried once when the main model is overloaded (5xx); override with GEMINI_FALLBACK_MODEL. */
+export const DEFAULT_GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 
 type Json = Record<string, unknown>;
 
@@ -37,13 +39,13 @@ const SCHEMAS = {
 export function geminiProvider(apiKey: string): ExtractionProvider {
   const ai = new GoogleGenAI({ apiKey });
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim() || DEFAULT_GEMINI_FALLBACK_MODEL;
   return {
     name: "gemini",
     async extract({ bytes, mimeType, target }) {
-      let response;
-      try {
-        response = await ai.models.generateContent({
-          model,
+      const generate = (name: string) =>
+        ai.models.generateContent({
+          model: name,
           contents: [
             {
               role: "user",
@@ -57,6 +59,16 @@ export function geminiProvider(apiKey: string): ExtractionProvider {
             temperature: 0,
             maxOutputTokens: 16000,
           },
+        });
+
+      let used = model;
+      let response;
+      try {
+        response = await generate(model).catch((error: unknown) => {
+          // Free-tier models are often briefly overloaded (503 "high demand"); another model usually has capacity.
+          if (!(error instanceof ApiError) || error.status < 500 || fallback === model) throw error;
+          used = fallback;
+          return generate(fallback);
         });
       } catch (error) {
         if (error instanceof ApiError) {
@@ -81,7 +93,7 @@ export function geminiProvider(apiKey: string): ExtractionProvider {
       } catch {
         throw new ExtractionError("The AI response could not be understood. Try again or enter the details manually.");
       }
-      const usage = { model, inputTokens: response.usageMetadata?.promptTokenCount ?? null, outputTokens: response.usageMetadata?.candidatesTokenCount ?? null };
+      const usage = { model: used, inputTokens: response.usageMetadata?.promptTokenCount ?? null, outputTokens: response.usageMetadata?.candidatesTokenCount ?? null };
       const parsed = target === "CERTIFICATE" ? certificateExtractionSchema.safeParse(json) : invoiceExtractionSchema.safeParse(json);
       if (!parsed.success) throw new ExtractionError("The AI response was incomplete. Try again or enter the details manually.");
       return target === "CERTIFICATE"
