@@ -1,6 +1,6 @@
 # Deploying EPRFlow to production (Vercel + Neon)
 
-This guide takes a fresh checkout to a production deployment. Allow about an hour. You need accounts on **Vercel**, **Neon**, an **SMTP provider** (Resend, Amazon SES, Brevo, …) and, for AI document reading, **Anthropic**.
+This guide takes a fresh checkout to a production deployment. Allow about an hour. You need accounts on **Vercel**, **Neon**, an **SMTP provider** (Mailtrap, Resend, Amazon SES, Brevo, …) and, for AI document reading, **Anthropic**.
 
 Nothing here uses Docker: the app runs as Vercel functions, data lives in Neon Postgres, files in Vercel Blob.
 
@@ -38,8 +38,8 @@ Nothing here uses Docker: the app runs as Vercel functions, data lives in Neon P
 | `APP_URL` | yes | `https://your-domain.in` — used in emails and reminder links |
 | `AUTH_URL` | yes | Same as `APP_URL` |
 | `CRON_SECRET` | yes | `openssl rand -hex 32`. Vercel sends it to the cron route automatically. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | yes | From your SMTP provider. Without them invitations and reminders are not delivered. |
-| `EMAIL_FROM` | yes | e.g. `EPRFlow <no-reply@your-domain.in>` — a sender your provider has verified (SPF/DKIM) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | yes | From your SMTP provider. Without them invitations and reminders are not delivered. Mailtrap: `live.smtp.mailtrap.io`, `587`, `api`, and the sending domain's API token as the password. |
+| `EMAIL_FROM` | yes | e.g. `EPRFlow <no-reply@your-domain.in>` — a sender your provider has verified (SPF/DKIM). Not Mailtrap's demo domain: it only delivers to the account owner's address. |
 | `BLOB_READ_WRITE_TOKEN` | yes | Added by the Blob integration |
 | `STORAGE_DRIVER` | – | `blob` (default) |
 | `GEMINI_API_KEY` | for AI (free) | From aistudio.google.com/apikey. Free tier has daily limits, and Google may use free-tier content to improve its products — enable billing on the key for confidential customer documents. |
