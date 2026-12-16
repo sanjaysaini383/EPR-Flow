@@ -20,6 +20,8 @@ import { ObligationBars } from "@/features/compliance/components/obligation-bars
 import { StatusBadge } from "@/features/compliance/components/status-badge";
 import { syncDeadlines } from "@/features/calendar/service";
 import { computeCompliance, syncCompliance } from "@/features/compliance/service";
+import { ImpactStrip } from "@/features/impact/components";
+import { computeImpact } from "@/features/impact/service";
 import { getOrgContext } from "@/lib/auth/session";
 import { formatDueDate } from "@/lib/domain/deadlines/messages";
 import { deadlineState, describeDaysLeft } from "@/lib/domain/deadlines/schedule";
@@ -67,6 +69,7 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]/
     db.budget.findFirst({ where: { financialYear: fy, categoryId: null } }),
     db.deadline.findMany({ where: { status: "UPCOMING" }, orderBy: { dueDate: "asc" }, take: 3 }),
   ]);
+  const impact = await computeImpact(db, result);
   after(async () => {
     await syncCompliance(db, org, result, now);
     await syncDeadlines(db, org, now);
@@ -164,6 +167,8 @@ export default async function DashboardPage({ params }: PageProps<"/o/[orgSlug]/
           <Tile label={`Placed on market · FY ${fy}`} value={formatTonnes(fyTotal._sum.quantityKg?.toString() ?? 0)} hint="So far this year" href={`${base}/materials`} />
         )}
       </div>
+
+      {(impact.placedOnMarketKg > 0 || impact.verifiedKg > 0 || impact.heldKg > 0) && <ImpactStrip summary={impact} href={`${base}/impact`} />}
 
       <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
         <Card>

@@ -1,5 +1,5 @@
 /**
- * Records a ~2 minute product pitch video of EPRFlow with Playwright.
+ * Records a ~2½ minute product demo of EPRFlow with Playwright (problem → each feature → impact).
  * No login screens: sessions are created off-camera and swapped in as cookies.
  *
  *   1. npm run build && npm start   (database seeded with `npm run db:seed`)
@@ -279,19 +279,19 @@ async function main() {
     console.log("1. The problem", now().toFixed(1));
     // ── 1. The problem (≈14s) ─────────────────────────────────────────────
     await go(page, `${ORG}/dashboard`, "Compliance score");
-    await showCard(page, `<small>EPR compliance for India</small><h1>EPRFlow</h1><p>Know your obligation. Trust every certificate. Never miss a deadline.</p>`);
+    await showCard(page, `<small>Rethinking waste · India's EPR</small><h1>EPRFlow</h1><p>Proof that what you sell actually gets recycled.</p>`);
     cuts.unshift([0, now()]);
     await wait(3600);
     await showCard(
       page,
-      `<small>The problem</small><h1>Every brand selling in India must<br/>meet EPR targets every year</h1>
-       <ul><li>Targets worked out by hand in Excel</li>
-       <li>Invoices and certificates typed in one by one</li>
-       <li>Fake and double-sold recycling certificates</li>
-       <li>CPCB deadlines missed — then Environmental Compensation</li></ul>`,
+      `<small>The problem</small><h1>India's recycling runs on certificates —<br/>and the certificates leak</h1>
+       <ul><li>Producers must buy recycling certificates for every tonne they sell</li>
+       <li>Targets worked out by hand in Excel; certificates re-typed from PDFs</li>
+       <li>CPCB found about 6 lakh fake certificates at just four recyclers in 2024</li>
+       <li>Every fake tonne is waste reported as recycled — that never was</li></ul>`,
     );
-    await wait(7500);
-    await showCard(page, `<small>The solution</small><h1>One workspace for the whole EPR cycle</h1><p>Sales data → targets → certificates → CPCB return — checked, automated and audit-ready.</p>`);
+    await wait(8000);
+    await showCard(page, `<small>The solution</small><h1>Count only what can be proven</h1><p>Sales data → targets → certificates checked for fraud → verified tonnes → CPCB return.</p>`);
     await wait(3800);
     await hideCard(page);
 
@@ -352,8 +352,16 @@ async function main() {
     await moveTo(page, page.getByRole("button", { name: "Approve" }));
     await caption(page, "Approval blocked", "It can't count towards your targets until the flag is resolved — no fake credits, no penalties.", 3800);
 
-    console.log("6. Reports", now().toFixed(1));
-    // ── 6. Reports (≈11s) ─────────────────────────────────────────────────
+    console.log("6. Waste impact", now().toFixed(1));
+    // ── 6. Waste impact (≈14s) ────────────────────────────────────────────
+    await nav(page, "Waste impact", "Where this year's recycling claims stand");
+    await caption(page, "Impact measured in tonnes, not paperwork", "What went out, what came back verifiably recycled, and what the checks held back — per category, per year.", 5000);
+    await smoothScroll(page, 460);
+    await caption(page, "Held-back tonnes are never counted", "Without these checks, double-sold and over-capacity certificates would reach CPCB as recycling that never happened.", 5000);
+    await smoothScroll(page, -460);
+
+    console.log("7. Reports", now().toFixed(1));
+    // ── 7. Reports (≈11s) ─────────────────────────────────────────────────
     await nav(page, "Reports", "CPCB annual return");
     await caption(page, "CPCB return in one click", "Annual return, obligation summary and registers — Excel or PDF, straight from your data.", 2000);
     const annual = page.locator("[data-slot=card]").filter({ hasText: "CPCB annual return" }).first();
@@ -367,20 +375,20 @@ async function main() {
     });
     await wait(2800);
 
-    console.log("7. Calendar", now().toFixed(1));
-    // ── 7. Calendar (≈8s) ─────────────────────────────────────────────────
+    console.log("8. Calendar", now().toFixed(1));
+    // ── 8. Calendar (≈8s) ─────────────────────────────────────────────────
     await nav(page, "Calendar", "Compliance calendar");
     await caption(page, "Never miss a deadline", "Every filing date in one calendar, with email reminders 30, 7 and 1 day before.", 4300);
     await smoothScroll(page, 380);
     await wait(1500);
 
-    console.log("8. Audit log", now().toFixed(1));
-    // ── 8. Audit log (≈4s) ────────────────────────────────────────────────
+    console.log("9. Audit log", now().toFixed(1));
+    // ── 9. Audit log (≈4s) ────────────────────────────────────────────────
     await nav(page, "Audit log", "Every change in this organization, who made it and when.");
     await caption(page, "Audit-ready", "Every change logged with who, when and from where — exportable for auditors.", 3800);
 
-    console.log("9. Consultants", now().toFixed(1));
-    // ── 9. Consultants (≈9s) ──────────────────────────────────────────────
+    console.log("10. Consultants", now().toFixed(1));
+    // ── 10. Consultants (≈9s) ─────────────────────────────────────────────
     await caption(page, "", "", 0);
     await switchSession(context, consultant);
     await go(page, `${BASE}/consultant`, "All clients");
@@ -389,18 +397,21 @@ async function main() {
     await wait(2500);
     await caption(page, "", "", 0);
 
-    console.log("10. Close", now().toFixed(1));
-    // ── 10. Close (≈11s) ──────────────────────────────────────────────────
+    console.log("11. Close", now().toFixed(1));
+    // ── 11. Close (≈12s) ──────────────────────────────────────────────────
     await card(
       page,
-      `<small>How EPRFlow solves it</small><h1>From spreadsheets to certainty</h1>
-       <ul><li>Targets calculated automatically from CPCB rules</li>
-       <li>AI reads invoices and certificates — people approve</li>
-       <li>Fraud checks on every certificate</li>
-       <li>CPCB-ready reports and deadline reminders</li></ul>`,
+      `<small>What changes</small><h1>Recycling that can be proven</h1>
+       <ul><li>Every tonne placed on market gets a target — automatically</li>
+       <li>Fake, double-sold and over-capacity certificates are never counted</li>
+       <li>AI reads the documents — people approve</li>
+       <li>Impact in verified tonnes, reported to CPCB in one click</li></ul>`,
       6500,
     );
-    await showCard(page, `<small>EPRFlow</small><h1>Compliance that pays for itself</h1><p>One avoided Environmental Compensation penalty covers years of subscription.<br/>Let's make EPR compliance effortless for every Indian brand.</p>`);
+    await showCard(
+      page,
+      `<small>EPRFlow</small><h1>Make what you sell come back</h1><p>Open source, built for India's producers, recyclers and regulators.<br/>github.com/sanjaysaini383/EPR-Flow</p>`,
+    );
     await wait(5000);
     cuts.push([now(), 9999]); // nothing after the closing card
   } finally {

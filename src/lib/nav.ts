@@ -4,6 +4,7 @@ export type NavGroup = { label: string; items: NavItem[] };
 
 export type NavIcon =
   | "dashboard"
+  | "impact"
   | "alerts"
   | "materials"
   | "brands"
@@ -26,6 +27,7 @@ export const NAV: NavGroup[] = [
     label: "Overview",
     items: [
       { label: "Dashboard", path: "dashboard", icon: "dashboard" },
+      { label: "Waste impact", path: "impact", icon: "impact" },
       { label: "Alerts", path: "alerts", icon: "alerts" },
     ],
   },

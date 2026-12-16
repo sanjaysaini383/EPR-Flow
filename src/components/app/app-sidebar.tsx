@@ -13,6 +13,7 @@ import {
   HistoryIcon,
   LayoutDashboardIcon,
   LayoutGridIcon,
+  LeafIcon,
   LogOutIcon,
   PackageIcon,
   PlusIcon,
@@ -58,6 +59,7 @@ import { NAV, type NavIcon } from "@/lib/nav";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutDashboardIcon,
+  impact: LeafIcon,
   alerts: BellIcon,
   materials: PackageIcon,
   brands: TagIcon,

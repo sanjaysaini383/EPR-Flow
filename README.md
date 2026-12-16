@@ -1,16 +1,29 @@
 # EPRFlow
 
-B2B SaaS for managing Extended Producer Responsibility (EPR) compliance in India under the Plastic Waste Management, E-Waste and Battery Waste Management Rules.
+**Proof that the plastic, electronics and batteries you sell actually get recycled.**
+
+India's Extended Producer Responsibility (EPR) rules make every producer, importer and brand owner responsible for the packaging, e-waste and batteries they put on the market: each year they must take back and recycle a share of it, by buying certificates from registered recyclers, and file the result with the Central Pollution Control Board (CPCB). The mechanism leaks. Targets are worked out by hand in spreadsheets, certificates are re-typed from PDFs, and CPCB audits in 2024 found about 6 lakh fake EPR certificates at just four recyclers; one Karnataka unit that was not even operating had "recycled" 3.48 lakh tonnes on paper ([CPCB report to the National Green Tribunal](https://www.greentribunal.gov.in/sites/default/files/news_updates/COMPLIANCE%20REPORT%20BY%20CPCB%20IN%20OA%20NO.%20993%20of%202024%20News%20Item%20titled%20PACKAGEWhere%20has%20the%20plastic%20wastedisappeared%20appearing%20in%20TheTImes%20of%20India%20dated%2030-07-2024.pdf), [Deccan Herald](https://www.deccanherald.com/india/karnataka/central-audit-reveals-plastic-recycling-scam-in-karnataka-2761182)). Every fake tonne is waste that was reported as recycled and went to a landfill, a drain or a kiln instead.
+
+EPRFlow is an open-source web app that closes the gap between what is sold and what is verifiably recycled. It computes each company's targets from its own sales data, runs fraud checks on every recycling certificate before it can be counted, reads documents with AI for a person to approve, measures the result in tonnes, and files the CPCB return from numbers that can be proven.
 
 > **Regulatory values in seed data are placeholders.** Verify them against the latest CPCB notification before relying on any calculation.
 
-**Status:** All seven phases of [the plan](docs/PHASE-0-PLAN.md) are built (foundation, data entry, targets, certificates & fraud checks, AI extraction, reports & reminders, landing page / pricing / consultant view), plus account settings, plan & usage, and leaving or deleting an organisation. What is still missing is listed under [Not built yet](#not-built-yet).
+## Arbiter Hacks V1 — Theme track: Rethinking Waste
+
+**The waste problem and how we measure success.** We target unverified recycling under India's plastic, e-waste and battery EPR schemes: producers prove their recycling obligation with certificates, but fake, double-sold and over-capacity certificates let waste be reported as recycled that never was. EPRFlow makes every producer's obligation computable from its own sales data and refuses to count any certificate that fails a check: a number already claimed by another company, a recycler over its registered capacity or suspended, an identical document, impossible dates. Success is measured on the **Waste impact** page in tonnes, not in filings: (1) verifiably recycled tonnes as a share of tonnes placed on market, (2) tonnes of claimed recycling held back by the checks, which would otherwise have reached CPCB as recycling, and (3) the unproven gap to target and the Environmental Compensation it exposes. A deployment is working when the first number rises year on year, the second stays visible instead of disappearing into approved returns, and the third reaches zero before the filing deadline.
+
+- **Demo video:** [docs/eprflow-demo.mp4](docs/eprflow-demo.mp4) (re-record with the updated script before submitting, see [Demo](#demo)) · YouTube: _add the link after upload_
+- **Live demo:** _add the Vercel URL_ · demo accounts are listed under [Local setup](#demo-accounts-password-demo12345) (password `Demo@12345`)
+- **Where to look first:** Waste impact → Certificates (open the flagged certificate `EPR/MH-0412/2026/000777`) → AI extraction → Reports (CPCB annual return)
+- **Submission text, rubric mapping and checklist:** [docs/HACKATHON.md](docs/HACKATHON.md)
+
+**Status:** All seven phases of [the plan](docs/PHASE-0-PLAN.md) are built (foundation, data entry, targets, certificates & fraud checks, AI extraction, reports & reminders, landing page / pricing / consultant view), plus account settings, plan & usage, leaving or deleting an organisation, and the waste impact view. What is still missing is listed under [Not built yet](#not-built-yet).
 
 ## Demo
 
-- **Video:** [docs/eprflow-demo.mp4](docs/eprflow-demo.mp4) — a 2-minute captioned product pitch: the problem, then each feature that solves it (targets, AI extraction, fraud checks, reports, calendar, consultant view).
-- **Slides:** [docs/EPRFlow-Product-Overview.pptx](docs/EPRFlow-Product-Overview.pptx) — 13-slide pitch deck with speaker notes: the problem, how each part of EPRFlow solves it, pricing and status.
-- **Demo data:** `npm run db:seed` creates *Demo Consumer Goods* (4 users, 3 GSTINs, 3 brands, 3 plants, 18 months of material data, audit history, a pending invite) and *GreenPack Industries* (a second client for the consultant account).
+- **Video:** [docs/eprflow-demo.mp4](docs/eprflow-demo.mp4) — a captioned walk-through: the waste problem, then each feature that solves it (targets, AI extraction, fraud checks, waste impact, reports, calendar, consultant view).
+- **Slides:** [docs/EPRFlow-Product-Overview.pptx](docs/EPRFlow-Product-Overview.pptx) — 13-slide deck with speaker notes.
+- **Demo data:** `npm run db:seed` creates *Demo Consumer Goods* (4 users, 3 GSTINs, 3 brands, 3 plants, 18 months of material data, audit history, a pending invite) and *GreenPack Industries* (a second client for the consultant account). The seed includes a double-sold certificate so the fraud checks and the impact page have something to show.
 - **Re-record the video:** start the dev server with the stand-in AI reader (`AI_PROVIDER=fake npm run dev`; the database seeded with `npm run db:seed`), then `node scripts/record-demo.mjs`. Loading pauses are logged to `demo/cuts.txt`; produce the final cut with `ffmpeg -i demo/eprflow-demo.webm -vf "$(cat demo/cuts.txt)" -r 25 -c:v libx264 -pix_fmt yuv420p docs/eprflow-demo.mp4`. Output goes to `demo/` (git-ignored).
 
 ## Stack
@@ -95,6 +108,21 @@ Obligations are computed by a pure engine ([src/lib/domain/obligations/calculate
 No regulatory number is hard-coded. Rules are versioned: a platform admin's edit creates a new version, and obligation snapshots store the rule ids they used. **Seeded values are placeholders** (`isVerified = false`, "VERIFY WITH LATEST CPCB NOTIFICATION") and every screen that uses them shows a warning until an admin verifies them.
 
 Alerts ("You are 40% behind on Cat II target with 3 months left") are rebuilt after each dashboard view and daily by Vercel Cron (`/api/cron/compliance`, protected by `CRON_SECRET` — set it in Vercel's env vars).
+
+### Waste impact
+
+`/o/[org]/impact` answers the question compliance screens avoid: of everything placed on market this year, how much has verifiably come back? It is computed by a pure function ([src/lib/domain/impact/summary.ts](src/lib/domain/impact/summary.ts), unit-tested) from the obligation engine's result and every certificate of the year:
+
+| Figure | Meaning |
+|---|---|
+| Placed on market | This FY's material entries; all of it will become waste |
+| Target | What the rules require to be taken back, from the obligation engine |
+| Verifiably recycled | Approved recycling and end-of-life certificates, the only tonnes that count |
+| Held back by checks | Draft or submitted certificates with an open **high** fraud flag: claimed recycling that cannot be approved |
+| Under review / Rejected | Claims still being checked, or turned down by a reviewer |
+| Still unproven | Target − verified, with the Environmental Compensation it exposes |
+
+The page shows the year's claims as one bar against the target, the same figures per category and waste stream, the open flags by type, and the definition of every figure. The dashboard carries a compact strip of the same four numbers. Everything is derived from records; nothing is estimated.
 
 ### Certificates & fraud checks
 
