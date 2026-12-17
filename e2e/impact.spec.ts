@@ -17,8 +17,9 @@ test.describe("waste impact", () => {
     await expect(page.getByText("Certificate number already claimed by another company")).toBeVisible();
 
     const table = page.getByRole("table").filter({ hasText: "Still unproven" });
+    // Each category cell also carries the stream name ("Category I Plastic packaging").
     for (const cat of ["Category I", "Category II", "Category III"]) {
-      await expect(table.getByRole("cell", { name: cat, exact: true })).toBeVisible();
+      await expect(table.getByRole("cell", { name: new RegExp(`^${cat} `) })).toBeVisible();
     }
     await expect(page.getByText("How impact is measured")).toBeVisible();
 

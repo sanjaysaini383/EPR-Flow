@@ -12,7 +12,7 @@ Everything needed to submit EPRFlow on Devpost, ready to paste. Fill the two pla
 - [ ] **Eligibility.** Devpost lists the event as open to students aged 13+; companies and professional organisations are excluded. Confirm you qualify under the official rules before entering.
 - [ ] **Pre-existing work.** The official rules page could not be read from the build machine. The repo's first commit is 19 October 2026, one day before the 20 October start; the bulk of the work (phases 2–7, CI, AI providers, the waste impact view) was committed inside the window (list at the end). If the rules ask for it, describe what was built during the period.
 - [ ] **Public repository:** https://github.com/sanjaysaini383/EPR-Flow (public).
-- [ ] **Demo video, 2–3 minutes, on YouTube or Vimeo.** Re-record with `node scripts/record-demo.mjs` (see README → Demo), upload, then paste the link into the README's hackathon section and the Devpost form.
+- [ ] **Demo video, 2–3 minutes, on YouTube or Vimeo.** [eprflow-demo.mp4](eprflow-demo.mp4) is 2:38 and ready. Upload it with [youtube-thumbnail.png](youtube-thumbnail.png) and the description below, then paste the link into the README's hackathon section and the Devpost form.
 - [ ] **Live URL** (optional, but it is most of the Feasibility score). Deploy per [DEPLOYMENT.md](DEPLOYMENT.md) with a *demo* Neon database seeded by `npm run db:seed`, set `AI_PROVIDER=fake` or a Gemini key, and paste the URL into the README and Devpost. Keep the demo accounts' password as `Demo@12345` so judges can log in.
 - [ ] **Devpost form.** Copy the sections below. Devpost's "Built with" field takes the tag list at the end.
 - [ ] **Theme-track paragraph.** Required for the Theme track; it is the first section below.
@@ -45,7 +45,7 @@ India's EPR rules are the country's main instrument for financing recycling, and
 
 ### How we built it
 
-Next.js 16 (App Router, server actions), TypeScript, Tailwind v4 with shadcn/ui, PostgreSQL on Neon through Prisma 7, Auth.js v5, Zod on every input, Vitest for the domain logic and Playwright for end-to-end tests, deployed on Vercel with Vercel Cron and private Vercel Blob storage. The business logic (obligation engine, fraud checks, impact summary, import validation, report builders) lives in pure functions with no framework imports, so it is unit-tested in isolation and the regulation can change without a code change. Multi-tenancy is enforced by a tenant-scoped Prisma client plus a lint rule that stops feature code from reaching the raw client. AI extraction uses Google Gemini or Anthropic Claude behind one prompt and one JSON schema, validated with Zod and retried on overload.
+Next.js 16 (App Router, server actions), TypeScript, Tailwind v4 with shadcn/ui, PostgreSQL on Neon through Prisma 7, Auth.js v5, Zod on every input, Vitest for the domain logic and Playwright for end-to-end tests, deployed on Vercel with Vercel Cron and private Vercel Blob storage. The business logic (obligation engine, fraud checks, impact summary, import validation, report builders) lives in pure functions with no framework imports, so it is unit-tested in isolation and the regulation can change without a code change. Multi-tenancy is enforced by a tenant-scoped Prisma client plus a lint rule that stops feature code from reaching the raw client. AI extraction uses Google Gemini or Anthropic Claude behind one prompt and one JSON schema, validated with Zod and retried on overload; every extracted field carries a confidence score, fields under 75% are listed first for the reviewer, the model's own warnings become review notes, and nothing is saved until a person approves.
 
 ### Challenges we ran into
 
@@ -86,28 +86,55 @@ nextjs, typescript, react, tailwindcss, postgresql, prisma, neon, vercel, auth.j
 | Impact on the waste problem | 35% | Theme paragraph; Waste impact page (verified vs placed on market, held-back tonnes); fraud checks that stop fake recycling from being counted |
 | Technical execution | 25% | Pure, unit-tested domain layer; tenant-scoped data access; versioned regulation rules; AI extraction with schema validation and fallback; CI on every push |
 | Feasibility | 20% | Deployed on Vercel + Neon with cron, private file storage, rate limits and a security checklist; works without any AI key; honest placeholders for regulatory values |
-| Presentation & demo clarity | 20% | 2½-minute captioned video that follows the problem → feature → impact arc; README that leads with the problem and the measurement |
+| Presentation & demo clarity | 20% | 2:38 narrated film that follows the problem → feature → impact arc with chapters; README that leads with the problem, the measurement and screenshots |
 
-## Video script (about 2:30)
+## The film (2:38) and the YouTube description
 
-| Time | Screen | Caption |
-|---|---|---|
-| 0:00 | Title card | EPRFlow — proof that what you sell actually gets recycled |
-| 0:04 | Problem card | India's recycling runs on certificates, and the certificates leak (6 lakh fake certificates, 2024) |
-| 0:12 | Solution card | Count only what can be proven: sales data → targets → checked certificates → verified tonnes → CPCB return |
-| 0:16 | Dashboard | Compliance score, obligation, EC risk, and the waste impact strip |
-| 0:28 | Targets | Targets computed from sales data and the applicable rule, with the rule version |
-| 0:36 | AI extraction | Upload a certificate, AI reads it, reviewer checks low-confidence fields side by side |
-| 0:56 | Certificates | The double-sold certificate is flagged; approval is blocked |
-| 1:10 | Waste impact | Placed on market, verifiably recycled, held back by checks, still unproven; the held-back tonnes never reach CPCB |
-| 1:24 | Reports | CPCB annual return in one click |
-| 1:35 | Calendar, audit log | Deadlines with reminders; every change logged |
-| 1:47 | Consultant view | Every client company, riskiest first |
-| 1:56 | Closing cards | What changes; open source, repository link |
+[docs/eprflow-demo.mp4](eprflow-demo.mp4) is recorded from the live app on the seeded demo company (`npm run demo:record`), narrated with Microsoft Edge's neural voice (`npm run demo:narrate`) and finished with `npm run demo:render`. Upload it unlisted or public, then paste this description (chapters make YouTube show a chaptered timeline):
+
+```
+Proof that the plastic, electronics and batteries you sell actually get recycled.
+
+India's EPR rules make producers pay for recycling what they sell and prove it with certificates
+from recyclers. In 2024 CPCB audits found about 6 lakh fake certificates at four recyclers.
+EPRFlow computes each producer's targets from its own sales data, refuses to count any certificate
+that fails a fraud check, reads documents with AI for a person to approve, and measures the result
+in verified tonnes.
+
+Source:  https://github.com/sanjaysaini383/EPR-Flow
+Live:    <Vercel URL> (compliance@demo.eprflow.in / Demo@12345)
+
+── Chapters ──
+0:00  Recycling you can't verify is just a story
+0:20  EPRFlow
+0:26  Dashboard — the strip that matters
+0:44  Targets computed from your own data
+1:00  AI reads the document, a person approves
+1:18  Fraud checks — a double-sold certificate, caught
+1:35  Waste impact in verified tonnes
+1:57  CPCB annual return in one click
+2:05  Deadlines and the audit log
+2:13  Consultant view
+2:18  The stack
+2:34  Recycling you can prove
+
+── Notes ──
+Built for Arbiter Hacks V1, Theme track "Rethinking Waste". Every screen is the live app on a
+seeded demo database; the certificate read on camera is a sample document, and the AI reader
+shown is the deterministic stand-in used for demos and tests (Gemini or Claude in production).
+Narration: Microsoft Edge neural TTS. Music: synthesized pad, generated by the render script.
+
+#RethinkingWaste #EPR #Recycling #India #Hackathon
+```
+
+## Side prizes worth claiming
+
+- **Best ML Usage.** The AI document reader is not a demo bolt-on: Gemini or Claude read certificates and invoices into one strict JSON schema, every field carries a confidence score, fields under 75% are listed for the reviewer first, warnings from the model (a hand-written correction, a missing GSTIN) become review notes, and nothing is saved until a person approves. Output is validated with Zod, the Gemini call retries on a fallback model when overloaded, token usage is stored per document, and uploads are rate-limited. See [src/lib/ai/extract.ts](../src/lib/ai/extract.ts) and [src/lib/domain/extraction/map.ts](../src/lib/domain/extraction/map.ts). Mention this explicitly in the Devpost "How we built it" section (already included above).
+- **Best Pitch.** The film opens with the problem and a number, names the product at 0:20, shows one proof per feature, and closes on the measurement. Keep the Devpost tagline identical to the film's closing line.
 
 ## Built during the hackathon window (commits since 20 October 2026)
 
-The waste impact view, the problem-first README and this submission kit were added on 16 December 2026. Earlier commits in the window:
+The waste impact view, the problem-first README and this submission kit were added on 16 December 2026; the narrated film, screenshots, thumbnail and the scripts that make them on 17 December. Earlier commits in the window:
 
 - 2026-10-20 — Phase 3: rule resolution, obligation engine and alert builder with tests
 - 2026-10-20 — Phase 3: regulation rules, obligation engine, targets page and compliance dashboard

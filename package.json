@@ -17,7 +17,12 @@
     "db:seed:reference": "tsx prisma/seed.ts --reference-only",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "vercel-build": "prisma generate && prisma migrate deploy && next build"
+    "vercel-build": "prisma generate && prisma migrate deploy && next build",
+    "demo:narrate": "node scripts/narrate-demo.mjs",
+    "demo:record": "node scripts/record-demo.mjs",
+    "demo:render": "node scripts/render-demo.mjs",
+    "demo:screenshots": "node scripts/screenshots-demo.mjs",
+    "demo:thumbnail": "node scripts/thumbnail-demo.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.137.0",
@@ -60,6 +65,7 @@
     "dotenv": "^18.0.8",
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
+    "msedge-tts": "^2.1.1",
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",

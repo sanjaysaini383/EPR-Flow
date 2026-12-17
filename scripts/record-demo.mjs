@@ -1,16 +1,18 @@
 /**
- * Records a ~2½ minute product demo of EPRFlow with Playwright (problem → each feature → impact).
- * No login screens: sessions are created off-camera and swapped in as cookies.
+ * Records the EPRFlow demo film with Playwright: the waste problem → each feature → impact,
+ * with chapter cards, a caption bar, a visible cursor, and scene lengths that follow the
+ * narration. No login screens: sessions are created off-camera and swapped in as cookies.
  *
- *   1. npm run build && npm start   (database seeded with `npm run db:seed`)
- *   2. node scripts/record-demo.mjs
+ *   1. node scripts/narrate-demo.mjs     (optional) Edge neural voice → demo/narration/
+ *   2. npm run build && npm start        database seeded with `npm run db:seed`, AI_PROVIDER=fake
+ *   3. node scripts/record-demo.mjs      → demo/eprflow-demo.webm + demo/timeline.json
+ *   4. node scripts/render-demo.mjs      → docs/eprflow-demo.mp4 (cuts, narration, music)
  *
- * Run the dev server with AI_PROVIDER=fake so the AI step works without an API key.
- * Output: demo/eprflow-demo.webm (trimmed .mp4 is produced with ffmpeg, see README).
- * The sample upload and report download are removed afterwards, so no demo data changes.
+ * Without narration the scenes use their minimum lengths (about 2 minutes). The sample upload
+ * and report download are removed afterwards, so no demo data changes.
  */
 import "dotenv/config";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
 import { chromium } from "playwright";
@@ -21,7 +23,7 @@ const OUT = path.resolve("demo");
 const SIZE = { width: 1440, height: 900 };
 const PASSWORD = "Demo@12345";
 
-// ── Overlay: caption bar, visible cursor and full-screen title cards ──────────────
+// ── Overlay: caption bar, chapter chip, visible cursor and full-screen cards ─────────
 const OVERLAY = () => {
   if (window !== window.top) return; // not inside the document preview frame
   const install = () => {
@@ -29,11 +31,16 @@ const OVERLAY = () => {
     const style = document.createElement("style");
     style.textContent = `
       #__demo_caption{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;
-        max-width:900px;padding:14px 24px;border-radius:14px;background:rgba(10,30,18,.9);color:#fff;
+        max-width:960px;padding:14px 24px;border-radius:14px;background:rgba(10,30,18,.9);color:#fff;
         font:500 18px/1.45 system-ui,Segoe UI,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);
         transition:opacity .25s;pointer-events:none}
       #__demo_caption b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7ee2a0;margin-bottom:2px}
       #__demo_caption:empty{opacity:0}
+      #__demo_chapter{position:fixed;top:13px;left:50%;transform:translateX(-50%);z-index:2147483645;
+        padding:6px 14px;border-radius:999px;background:rgba(10,30,18,.85);color:#dff7e6;
+        font:600 12px/1 system-ui,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;transition:opacity .25s}
+      #__demo_chapter:empty{opacity:0}
+      #__demo_chapter i{font-style:normal;color:#7ee2a0;margin-right:8px}
       nextjs-portal{display:none!important}
       #__demo_cursor{position:fixed;z-index:2147483647;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
         background:rgba(34,197,94,.35);border:2px solid #16a34a;pointer-events:none;transition:transform .12s}
@@ -42,16 +49,24 @@ const OVERLAY = () => {
         justify-content:center;gap:18px;background:radial-gradient(circle at 30% 20%,#1f6f43,#0b2416 70%);color:#fff;
         font-family:system-ui,Segoe UI,sans-serif;text-align:center;transition:opacity .4s;padding:0 80px}
       #__demo_card h1{font-size:60px;margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.1}
-      #__demo_card p{font-size:24px;margin:0;opacity:.88;max-width:900px;line-height:1.45}
+      #__demo_card h1.xl{font-size:76px}
+      #__demo_card p{font-size:24px;margin:0;opacity:.88;max-width:960px;line-height:1.45}
       #__demo_card small{font-size:15px;opacity:.65;letter-spacing:.14em;text-transform:uppercase}
       #__demo_card ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:12px;font-size:22px;text-align:left}
-      #__demo_card li::before{content:"→ ";color:#7ee2a0}`;
+      #__demo_card li::before{content:"→ ";color:#7ee2a0}
+      #__demo_card .stat{font-size:120px;font-weight:800;letter-spacing:-.04em;line-height:1;color:#7ee2a0}
+      #__demo_card .mono{font-family:ui-monospace,Consolas,monospace;font-size:20px;opacity:.75}`;
     document.head.appendChild(style);
-    const cap = document.createElement("div");
-    cap.id = "__demo_caption";
-    const saved = sessionStorage.getItem("__demo_caption");
-    if (saved) cap.innerHTML = saved;
-    document.body.appendChild(cap);
+    const add = (id) => {
+      const el = document.createElement("div");
+      el.id = id;
+      const saved = sessionStorage.getItem(id);
+      if (saved) el.innerHTML = saved;
+      document.body.appendChild(el);
+      return el;
+    };
+    add("__demo_caption");
+    add("__demo_chapter");
     const cur = document.createElement("div");
     cur.id = "__demo_cursor";
     const pos = sessionStorage.getItem("__demo_cursor")?.split(",");
@@ -71,24 +86,53 @@ const OVERLAY = () => {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Loading gaps (seconds from the start of the recording) cut out of the final video.
+// ── Timeline: loading gaps are cut out; scenes are placed on the final (cut) timeline ───
 let recordingStart = 0;
 const cuts = [];
-const now = () => (Date.now() - recordingStart) / 1000;
+let cutTotal = 0;
+const now = () => (Date.now() - recordingStart) / 1000; // raw recording seconds
+const finalTime = () => now() - cutTotal; // seconds on the final timeline
 async function cutWhile(fn) {
   const from = now() + 0.15;
   await fn();
   const to = now() - 0.1;
-  if (to > from) cuts.push([from, to]);
+  if (to > from) {
+    cuts.push([from, to]);
+    cutTotal += to - from;
+  }
+}
+
+let narration = {};
+const scenes = [];
+let current = null;
+
+/** Starts a narrated scene: records where it begins on the final timeline and shows the chapter chip. */
+async function scene(page, name, number, label) {
+  current = { name, start: Math.max(0, finalTime()) };
+  scenes.push(current);
+  await setOverlay(page, "__demo_chapter", label ? `<i>${number}</i>${label}` : "");
+}
+
+/** Holds the current scene until its narration has finished (plus a breath), and at least `minMs`. */
+async function hold(minMs = 0) {
+  const spoken = narration[current.name] ?? 0;
+  const needed = Math.max(minMs, (spoken + 0.7) * 1000 - (finalTime() - current.start) * 1000);
+  if (needed > 0) await wait(needed);
+}
+
+async function setOverlay(page, id, html) {
+  await page.evaluate(
+    ([id, h]) => {
+      sessionStorage.setItem(id, h);
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = h;
+    },
+    [id, html],
+  );
 }
 
 async function caption(page, title, text, holdMs = 3000) {
-  const html = title ? `<b>${title}</b>${text}` : "";
-  await page.evaluate((h) => {
-    sessionStorage.setItem("__demo_caption", h);
-    const el = document.getElementById("__demo_caption");
-    if (el) el.innerHTML = h;
-  }, html);
+  await setOverlay(page, "__demo_caption", title ? `<b>${title}</b>${text}` : text || "");
   await wait(holdMs);
 }
 
@@ -113,12 +157,6 @@ async function hideCard(page) {
     document.getElementById("__demo_card")?.remove();
     document.getElementById("__demo_cursor")?.style.removeProperty("display");
   });
-}
-
-async function card(page, html, holdMs) {
-  await showCard(page, html);
-  await wait(holdMs);
-  await hideCard(page);
 }
 
 async function settle(page) {
@@ -155,7 +193,7 @@ async function ready(page, text) {
   await wait(250);
 }
 
-/** Clicks a sidebar link and waits for the destination page's content. */
+/** Clicks a sidebar link and waits for the destination page's content (the wait is cut out). */
 async function nav(page, name, readyText) {
   await caption(page, "", "", 0);
   const link = page.getByRole("link", { name, exact: typeof name === "string" }).first();
@@ -193,7 +231,7 @@ async function switchSession(context, cookies) {
 
 async function warmUp(cookies) {
   const header = { cookie: cookies.map((c) => `${c.name}=${c.value}`).join("; ") };
-  for (const r of ["/dashboard", "/targets", "/alerts", "/extractions", "/certificates", "/reports", "/calendar", "/audit-log"]) {
+  for (const r of ["/dashboard", "/targets", "/alerts", "/extractions", "/certificates", "/impact", "/reports", "/calendar", "/audit-log"]) {
     await fetch(ORG + r, { headers: header }).catch(() => {});
   }
 }
@@ -254,15 +292,21 @@ async function main() {
   setTimeout(() => {
     console.error("Recording timed out");
     process.exit(1);
-  }, 8 * 60_000).unref();
-  await rm(OUT, { recursive: true, force: true });
+  }, 10 * 60_000).unref();
+  narration = await readFile(path.join(OUT, "narration.json"), "utf8")
+    .then((s) => JSON.parse(s).durations)
+    .catch(() => ({}));
+  const narrated = Object.keys(narration).length > 0;
+  const videoFile = path.join(OUT, "eprflow-demo.webm");
+  await rm(videoFile, { force: true });
+  await rm(path.join(OUT, "timeline.json"), { force: true });
   await mkdir(OUT, { recursive: true });
   const samplePath = path.join(OUT, SAMPLE_FILE);
   await cleanup();
 
   const browser = await chromium.launch();
   await sampleCertificate(browser, samplePath);
-  console.log("Creating sessions…");
+  console.log(`Creating sessions… (${narrated ? "narrated" : "no narration"})`);
   const admin = await sessionCookies(browser, "admin@demo.eprflow.in");
   const consultant = await sessionCookies(browser, "consultant@demo.eprflow.in");
   await warmUp(admin);
@@ -274,52 +318,60 @@ async function main() {
   const page = await context.newPage();
   recordingStart = Date.now(); // the video timeline starts with the page
   page.on("dialog", (d) => d.accept());
+  const part = (name, share) => (narration[name] ? narration[name] * 1000 * share : 0);
 
   try {
     console.log("1. The problem", now().toFixed(1));
-    // ── 1. The problem (≈14s) ─────────────────────────────────────────────
-    await go(page, `${ORG}/dashboard`, "Compliance score");
-    await showCard(page, `<small>Rethinking waste · India's EPR</small><h1>EPRFlow</h1><p>Proof that what you sell actually gets recycled.</p>`);
-    cuts.unshift([0, now()]);
-    await wait(3600);
-    await showCard(
-      page,
-      `<small>The problem</small><h1>India's recycling runs on certificates —<br/>and the certificates leak</h1>
-       <ul><li>Producers must buy recycling certificates for every tonne they sell</li>
-       <li>Targets worked out by hand in Excel; certificates re-typed from PDFs</li>
-       <li>CPCB found about 6 lakh fake certificates at just four recyclers in 2024</li>
-       <li>Every fake tonne is waste reported as recycled — that never was</li></ul>`,
-    );
-    await wait(8000);
-    await showCard(page, `<small>The solution</small><h1>Count only what can be proven</h1><p>Sales data → targets → certificates checked for fraud → verified tonnes → CPCB return.</p>`);
-    await wait(3800);
+    // ── 1. The hook ───────────────────────────────────────────────────────
+    await page.goto(`${ORG}/dashboard`);
+    await ready(page, "Compliance score");
+    await showCard(page, `<small>Rethinking waste · India's EPR</small><h1>Producers must pay to recycle<br/>what they sell — and prove it</h1><p>Plastic packaging, e-waste and batteries. The proof is a certificate from a recycler.</p>`);
+    cuts.push([0, now()]); // everything before the first card is loading
+    cutTotal = now();
+    await scene(page, "hook", "", "");
+    await wait(Math.max(4500, part("hook", 0.42)));
+    await showCard(page, `<small>CPCB audits, 2024</small><div class="stat">6,00,000</div><h1>fake certificates at four recyclers</h1><p>One unit that was not even operating had "recycled" 3.48 lakh tonnes on paper.</p>`);
+    await wait(Math.max(4000, part("hook", 0.3)));
+    await showCard(page, `<small>The problem</small><h1 class="xl">Recycling you can't verify<br/>is just a story</h1>`);
+    await hold(3500);
+
+    // ── 2. The name ───────────────────────────────────────────────────────
+    await scene(page, "name", "", "");
+    await showCard(page, `<small>EPRFlow</small><h1 class="xl">Proof that what you sell<br/>actually gets recycled</h1><p>Open source · built for India's producers, recyclers and regulators</p>`);
+    await hold(3500);
     await hideCard(page);
 
     console.log("2. Dashboard", now().toFixed(1));
-    // ── 2. Dashboard (≈12s) ───────────────────────────────────────────────
-    await caption(page, "Know where you stand", "Compliance score, remaining obligation, Environmental Compensation risk and certificate spend — live.", 4300);
+    // ── 3. Dashboard ──────────────────────────────────────────────────────
+    await scene(page, "dashboard", "01", "Dashboard");
+    await caption(page, "Know where you stand", "Compliance score, remaining obligation and Environmental Compensation risk — live.", Math.max(3800, part("dashboard", 0.4)));
+    const strip = page.getByRole("link", { name: /Waste impact · FY/ }).first();
+    await moveTo(page, strip).catch(() => {});
+    await caption(page, "The strip that matters", "Placed on market · verifiably recycled · held back by checks · still unproven.", Math.max(3000, part("dashboard", 0.3)));
+    await smoothScroll(page, 380);
     const bars = page.locator(".recharts-bar-rectangle");
-    await smoothScroll(page, 420);
-    await caption(page, "Progress per category", "Each plastic category against where it should be today, with upcoming deadlines alongside.", 600);
     if ((await bars.count()) > 4) {
-      for (const i of [4, 10, 16]) {
+      for (const i of [4, 10]) {
         await moveTo(page, bars.nth(Math.min(i, (await bars.count()) - 1)));
-        await wait(700);
+        await wait(600);
       }
     }
-    await wait(1500);
-    await smoothScroll(page, -420);
+    await hold(1500);
+    await smoothScroll(page, -380);
 
     console.log("3. Targets", now().toFixed(1));
-    // ── 3. Targets (≈8s) ──────────────────────────────────────────────────
+    // ── 4. Targets ────────────────────────────────────────────────────────
     await nav(page, "Targets", "Obligation details");
-    await caption(page, "No more Excel maths", "Targets computed from your sales data and the applicable CPCB rule — shortfall and EC risk shown.", 3600);
+    await scene(page, "targets", "02", "Targets");
+    await caption(page, "Computed, not typed", "Targets from your own sales data and the regulation rule in force — shortfall and EC risk shown.", Math.max(3600, part("targets", 0.45)));
     await smoothScroll(page, 520);
-    await wait(2200);
+    await caption(page, "Every number has a rule version", "A new CPCB notification is a data update, never a software release.", 2500);
+    await hold(1500);
 
     console.log("4. AI extraction", now().toFixed(1));
-    // ── 4. AI extraction (≈20s) ───────────────────────────────────────────
+    // ── 5. AI extraction ──────────────────────────────────────────────────
     await nav(page, "AI extraction", "Read with AI");
+    await scene(page, "extraction", "03", "AI document reading");
     await caption(page, "No more typing", "Upload a certificate or a photo of an invoice — AI reads it for you.", 1500);
     await click(page, page.getByText("EPR certificate", { exact: true }), 300);
     await moveTo(page, page.locator("label[for=extract-file]").first()).catch(() => {});
@@ -331,39 +383,52 @@ async function main() {
     await cutWhile(async () => {
       await page.waitForURL(/\/extractions\/[a-z0-9]{10,}$/, { timeout: 90_000 });
       await ready(page, "Check before saving");
+      // The stand-in provider's name is a development detail; show just the document type.
+      await page.evaluate(() => {
+        const els = [...document.querySelectorAll("main p, main div, main span")].filter((e) => /read by fake-extractor/.test(e.textContent ?? ""));
+        const el = els.sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0];
+        if (el) el.textContent = (el.textContent ?? "").replace(/\s*·\s*read by[\s\S]*$/, "");
+      });
     });
-    await caption(page, "Side-by-side review", "The document on the left, the values read from it on the right — nothing is saved until a person checks it.", 4500);
+    await caption(page, "Side-by-side review", "The document on the left, the values read from it on the right — nothing is saved until a person checks it.", 4200);
     await moveTo(page, page.getByText(/Low confidence/).first());
-    await caption(page, "It tells you what to double-check", "Low-confidence fields and hand-written corrections are highlighted first.", 4200);
+    await caption(page, "It tells you what to double-check", "Low-confidence fields and hand-written corrections are highlighted first.", 3500);
     await moveTo(page, page.getByRole("button", { name: "Save draft" }));
-    await wait(1200);
+    await hold(1200);
 
     console.log("5. Fraud checks", now().toFixed(1));
-    // ── 5. Fraud checks (≈14s) ────────────────────────────────────────────
+    // ── 6. Fraud checks ───────────────────────────────────────────────────
     await nav(page, "Certificates", "EPR certificates");
-    await caption(page, "Every certificate checked", "Duplicates, unverified recyclers, capacity breaches, impossible dates and outlier prices.", 3400);
+    await scene(page, "fraud", "04", "Fraud checks");
+    await caption(page, "Every certificate checked", "Duplicates across companies, unverified or over-capacity recyclers, identical files, impossible dates, outlier prices.", Math.max(3400, part("fraud", 0.42)));
     await caption(page, "", "", 0);
     const flagged = page.getByRole("link", { name: "EPR/MH-0412/2026/000777" }).first();
     await moveTo(page, flagged);
     await flagged.click();
     await cutWhile(() => ready(page, /already been claimed elsewhere on EPRFlow/));
     await moveTo(page, page.getByText(/already been claimed elsewhere on EPRFlow/).first());
-    await caption(page, "Double-sold certificate caught", "This number was already claimed by another company — without revealing who.", 4200);
+    await caption(page, "Double-sold certificate caught", "This number was already claimed by another company — without revealing who.", 3800);
     await moveTo(page, page.getByRole("button", { name: "Approve" }));
-    await caption(page, "Approval blocked", "It can't count towards your targets until the flag is resolved — no fake credits, no penalties.", 3800);
+    await caption(page, "Approval blocked", "It can't count towards the target until the flag is resolved — no fake credits, no penalties.", 2500);
+    await hold(1000);
 
     console.log("6. Waste impact", now().toFixed(1));
-    // ── 6. Waste impact (≈14s) ────────────────────────────────────────────
+    // ── 7. Waste impact ───────────────────────────────────────────────────
     await nav(page, "Waste impact", "Where this year's recycling claims stand");
-    await caption(page, "Impact measured in tonnes, not paperwork", "What went out, what came back verifiably recycled, and what the checks held back — per category, per year.", 5000);
-    await smoothScroll(page, 460);
-    await caption(page, "Held-back tonnes are never counted", "Without these checks, double-sold and over-capacity certificates would reach CPCB as recycling that never happened.", 5000);
-    await smoothScroll(page, -460);
+    await scene(page, "impact", "05", "Waste impact");
+    await caption(page, "Impact in tonnes, not paperwork", "What went out, what came back verifiably recycled, and what the checks held back.", Math.max(5000, part("impact", 0.45)));
+    await smoothScroll(page, 440);
+    await caption(page, "Held-back tonnes are never counted", "Double-sold and over-capacity certificates would otherwise reach CPCB as recycling that never happened.", Math.max(4500, part("impact", 0.3)));
+    await smoothScroll(page, 520);
+    await caption(page, "Every figure is defined, none is estimated", "Per category, per waste stream, for any financial year.", 2500);
+    await hold(1000);
+    await smoothScroll(page, -960);
 
     console.log("7. Reports", now().toFixed(1));
-    // ── 7. Reports (≈11s) ─────────────────────────────────────────────────
+    // ── 8. Reports ────────────────────────────────────────────────────────
     await nav(page, "Reports", "CPCB annual return");
-    await caption(page, "CPCB return in one click", "Annual return, obligation summary and registers — Excel or PDF, straight from your data.", 2000);
+    await scene(page, "reports", "06", "CPCB return");
+    await caption(page, "CPCB return in one click", "Annual return, obligation summary and registers — Excel or PDF, straight from verified data.", 1800);
     const annual = page.locator("[data-slot=card]").filter({ hasText: "CPCB annual return" }).first();
     const xlsx = annual.getByRole("button", { name: /^XLSX/ }).first();
     await moveTo(page, xlsx);
@@ -373,59 +438,61 @@ async function main() {
       await download;
       await page.getByText(/^Downloaded /).first().waitFor({ timeout: 30_000 }).catch(() => {});
     });
-    await wait(2800);
+    await hold(2500);
 
-    console.log("8. Calendar", now().toFixed(1));
-    // ── 8. Calendar (≈8s) ─────────────────────────────────────────────────
+    console.log("8. Calendar + audit", now().toFixed(1));
+    // ── 9. Calendar and audit log ─────────────────────────────────────────
     await nav(page, "Calendar", "Compliance calendar");
-    await caption(page, "Never miss a deadline", "Every filing date in one calendar, with email reminders 30, 7 and 1 day before.", 4300);
-    await smoothScroll(page, 380);
-    await wait(1500);
-
-    console.log("9. Audit log", now().toFixed(1));
-    // ── 9. Audit log (≈4s) ────────────────────────────────────────────────
+    await scene(page, "calendar", "07", "Deadlines & audit");
+    await caption(page, "Never miss a deadline", "Every filing date on one calendar, with email reminders 30, 7 and 1 day before.", Math.max(2800, part("calendar", 0.5)));
     await nav(page, "Audit log", "Every change in this organization, who made it and when.");
-    await caption(page, "Audit-ready", "Every change logged with who, when and from where — exportable for auditors.", 3800);
+    await caption(page, "Audit-ready", "Every change logged with who, when and from where — exportable for auditors.", 2200);
+    await hold(800);
 
-    console.log("10. Consultants", now().toFixed(1));
-    // ── 10. Consultants (≈9s) ─────────────────────────────────────────────
+    console.log("9. Consultants", now().toFixed(1));
+    // ── 10. Consultants ───────────────────────────────────────────────────
     await caption(page, "", "", 0);
     await switchSession(context, consultant);
     await go(page, `${BASE}/consultant`, "All clients");
-    await caption(page, "Built for consultants too", "Every client company's score, risk and next deadline on one screen — riskiest first.", 4500);
+    await scene(page, "consultant", "08", "Consultant view");
+    await caption(page, "Built for consultants too", "Every client company's score, risk and next deadline on one screen — riskiest first.", 2500);
     await moveTo(page, page.getByRole("link", { name: /GreenPack/ }).first()).catch(() => {});
-    await wait(2500);
+    await hold(2000);
     await caption(page, "", "", 0);
+    await setOverlay(page, "__demo_chapter", "");
 
-    console.log("11. Close", now().toFixed(1));
-    // ── 11. Close (≈12s) ──────────────────────────────────────────────────
-    await card(
-      page,
-      `<small>What changes</small><h1>Recycling that can be proven</h1>
-       <ul><li>Every tonne placed on market gets a target — automatically</li>
-       <li>Fake, double-sold and over-capacity certificates are never counted</li>
-       <li>AI reads the documents — people approve</li>
-       <li>Impact in verified tonnes, reported to CPCB in one click</li></ul>`,
-      6500,
-    );
+    console.log("10. Stack + close", now().toFixed(1));
+    // ── 11. The stack ─────────────────────────────────────────────────────
+    await scene(page, "stack", "", "");
     await showCard(
       page,
-      `<small>EPRFlow</small><h1>Make what you sell come back</h1><p>Open source, built for India's producers, recyclers and regulators.<br/>github.com/sanjaysaini383/EPR-Flow</p>`,
+      `<small>The stack</small><h1>Built to ship</h1>
+       <ul><li>Next.js 16 · TypeScript · Tailwind · shadcn/ui</li>
+       <li>Postgres on Neon · Prisma 7 · Auth.js · Zod on every input</li>
+       <li>Pure, unit-tested domain layer: targets, fraud checks, impact</li>
+       <li>Gemini or Claude read documents — people approve</li>
+       <li>Vercel · Vercel Cron · private Blob storage · 170+ tests</li></ul>`,
     );
-    await wait(5000);
+    await hold(6500);
+
+    // ── 12. Close ─────────────────────────────────────────────────────────
+    await scene(page, "close", "", "");
+    await showCard(page, `<small>EPRFlow</small><h1 class="xl">Recycling you can prove</h1><p class="mono">github.com/sanjaysaini383/EPR-Flow</p>`);
+    await hold(4500);
     cuts.push([now(), 9999]); // nothing after the closing card
   } finally {
+    const end = finalTime();
     const video = page.video();
     await context.close();
     await browser.close();
-    if (video) await rename(await video.path(), path.join(OUT, "eprflow-demo.webm"));
+    if (video) await rename(await video.path(), videoFile);
     // ffmpeg filter that drops the loading gaps, e.g. -vf "$(cat demo/cuts.txt)"
     const drop = cuts.map(([a, b]) => `between(t,${a.toFixed(2)},${b.toFixed(2)})`).join("+");
     await writeFile(path.join(OUT, "cuts.txt"), `select='not(${drop})',setpts=N/25/TB`);
+    await writeFile(path.join(OUT, "timeline.json"), JSON.stringify({ cuts, scenes: scenes.map((s) => ({ name: s.name, start: Math.round(s.start * 100) / 100 })), end: Math.round(end * 100) / 100 }, null, 2));
     await cleanup(since);
   }
-  const kept = cuts.slice(0, -1).reduce((t, [a, b]) => t - (b - a), cuts.at(-1)[0]);
-  console.log(`Saved ${path.join(OUT, "eprflow-demo.webm")} — about ${kept.toFixed(0)}s after cutting ${cuts.length} loading gaps`);
+  console.log(`Saved ${videoFile} — ${finalTime().toFixed(0)}s after cutting ${cuts.length} loading gaps → demo/timeline.json`);
 }
 
 main().catch((error) => {
