@@ -107,8 +107,6 @@ export function certificateSchema(now = new Date()) {
     });
 }
 
-export type CertificateInput = z.output<ReturnType<typeof certificateSchema>>;
-
 export const rejectSchema = z.object({ reason: text("Reason", { min: 5, max: 500 }) });
 export const dismissSchema = z.object({ note: text("Note", { min: 5, max: 500 }) });
 

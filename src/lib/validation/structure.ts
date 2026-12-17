@@ -3,7 +3,6 @@ import { STATE_CODES } from "@/lib/domain/states";
 import { optionalText, text } from "./common";
 import { gstinSchema } from "./organization";
 
-const id = z.string().min(1).max(40);
 const optionalId = z
   .string()
   .max(40)
@@ -34,5 +33,3 @@ export const plantSchema = z.object({
     .transform((v) => v || undefined),
   gstRegistrationId: optionalId,
 });
-
-export const recordIdSchema = z.object({ id });

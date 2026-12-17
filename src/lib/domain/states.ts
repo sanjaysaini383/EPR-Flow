@@ -46,10 +46,6 @@ export type StateCode = (typeof INDIAN_STATES)[number]["code"];
 
 export const STATE_CODES = INDIAN_STATES.map((s) => s.code) as [StateCode, ...StateCode[]];
 
-export function isStateCode(value: string): value is StateCode {
-  return INDIAN_STATES.some((s) => s.code === value);
-}
-
 export function stateName(code: string): string {
   return INDIAN_STATES.find((s) => s.code === code)?.name ?? code;
 }

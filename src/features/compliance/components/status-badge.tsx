@@ -13,10 +13,6 @@ const STATUS: Record<ObligationStatus, { label: string; icon: LucideIcon; tone: 
   NO_OBLIGATION: { label: "No obligation", icon: CircleDashedIcon, tone: "text-muted-foreground" },
 };
 
-export function statusLabel(status: ObligationStatus) {
-  return STATUS[status].label;
-}
-
 export function StatusBadge({ status, className }: { status: ObligationStatus; className?: string }) {
   const { label, icon: Icon, tone } = STATUS[status];
   return (

@@ -22,7 +22,7 @@ EPRFlow is an open-source web app that closes the gap between what is sold and w
 | ![Waste impact page: placed on market, verifiably recycled, held back by checks, still unproven](docs/screenshots/03-impact.png) | ![Certificate page with the cross-company duplicate flag and approval blocked](docs/screenshots/06-fraud-check.png) |
 | ![Dashboard with the waste impact strip](docs/screenshots/02-dashboard.png) | ![AI extraction review next to the document](docs/screenshots/05-ai-extraction.png) |
 
-**Status:** All seven phases of [the plan](docs/PHASE-0-PLAN.md) are built (foundation, data entry, targets, certificates & fraud checks, AI extraction, reports & reminders, landing page / pricing / consultant view), plus account settings, plan & usage, leaving or deleting an organisation, and the waste impact view. What is still missing is listed under [Not built yet](#not-built-yet).
+**Status:** All seven phases are built (foundation, data entry, targets, certificates & fraud checks, AI extraction, reports & reminders, landing page / pricing / consultant view), plus account settings, plan & usage, leaving or deleting an organisation, and the waste impact view. What is still missing is listed under [Not built yet](#not-built-yet).
 
 ## Demo
 

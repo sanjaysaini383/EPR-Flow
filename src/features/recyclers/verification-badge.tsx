@@ -18,5 +18,3 @@ export function VerificationBadge({ status }: { status: string }) {
     </Badge>
   );
 }
-
-export const VERIFICATION_LABELS = Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, v.label]));
