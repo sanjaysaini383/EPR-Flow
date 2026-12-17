@@ -12,7 +12,7 @@ EPRFlow is an open-source web app that closes the gap between what is sold and w
 
 **The waste problem and how we measure success.** We target unverified recycling under India's plastic, e-waste and battery EPR schemes: producers prove their recycling obligation with certificates, but fake, double-sold and over-capacity certificates let waste be reported as recycled that never was. EPRFlow makes every producer's obligation computable from its own sales data and refuses to count any certificate that fails a check: a number already claimed by another company, a recycler over its registered capacity or suspended, an identical document, impossible dates. Success is measured on the **Waste impact** page in tonnes, not in filings: (1) verifiably recycled tonnes as a share of tonnes placed on market, (2) tonnes of claimed recycling held back by the checks, which would otherwise have reached CPCB as recycling, and (3) the unproven gap to target and the Environmental Compensation it exposes. A deployment is working when the first number rises year on year, the second stays visible instead of disappearing into approved returns, and the third reaches zero before the filing deadline.
 
-- **Demo video:** [docs/eprflow-demo.mp4](docs/eprflow-demo.mp4) (2:38, narrated; how it is made is under [Demo](#demo)) · YouTube: _add the link after upload_
+- **Demo video:** [docs/eprflow-demo.mp4](docs/eprflow-demo.mp4) (1:58, narrated, captioned; how it is made is under [Demo](#demo)) · YouTube: _add the link after upload_
 - **Live demo:** _add the Vercel URL_ · demo accounts are listed under [Local setup](#demo-accounts-password-demo12345) (password `Demo@12345`)
 - **Where to look first:** Waste impact → Certificates (open the flagged certificate `EPR/MH-0412/2026/000777`) → AI extraction → Reports (CPCB annual return)
 - **Submission text, rubric mapping and checklist:** [docs/HACKATHON.md](docs/HACKATHON.md)
@@ -26,21 +26,21 @@ EPRFlow is an open-source web app that closes the gap between what is sold and w
 
 ## Demo
 
-- **Film (2:38, narrated):** [docs/eprflow-demo.mp4](docs/eprflow-demo.mp4) — the waste problem, then each feature, then the impact page and the stack. YouTube: _add the link after upload_.
+- **Film (1:58, narrated, captioned):** [docs/eprflow-demo.mp4](docs/eprflow-demo.mp4) — the waste problem, then each feature, then the impact page and the stack, with no dead air between scenes. YouTube: _add the link after upload_.
 - **Screenshots:** [docs/screenshots](docs/screenshots) — 1500×1000, the Devpost gallery size. [docs/youtube-thumbnail.png](docs/youtube-thumbnail.png) is the video thumbnail.
 - **Slides:** [docs/EPRFlow-Product-Overview.pptx](docs/EPRFlow-Product-Overview.pptx) — 13-slide deck with speaker notes.
 - **Demo data:** `npm run db:seed` creates *Demo Consumer Goods* (4 users, 3 GSTINs, 3 brands, 3 plants, 18 months of material data, audit history, a pending invite) and *GreenPack Industries* (a second client for the consultant account). The seed includes a double-sold certificate so the fraud checks and the impact page have something to show.
 - **Re-make the film.** Needs ffmpeg on PATH and a seeded database. The stand-in AI reader (`AI_PROVIDER=fake`) is honoured only by the dev server, never in production builds.
 
   ```bash
-  npm run demo:narrate          # Edge neural voice → demo/narration/ (DEMO_VOICE, DEMO_RATE to change it)
+  npm run demo:narrate          # Edge neural voice, one clip per sentence with 0.18 s gaps and word timestamps → demo/narration/ (DEMO_VOICE, DEMO_RATE to change it)
   AI_PROVIDER=fake npm run dev  # in another terminal
-  npm run demo:record           # Playwright → demo/eprflow-demo.webm + demo/timeline.json (DEMO_URL if not :3000)
-  npm run demo:render           # cuts loading gaps, lays the narration, adds a music bed → docs/eprflow-demo.mp4
+  npm run demo:record           # Playwright: camera moves, highlights and callouts cued on the narrator's words → demo/eprflow-demo.webm + demo/timeline.json (DEMO_URL if not :3000)
+  npm run demo:render           # cuts loading gaps, lays the narration, burns in word-synced captions, adds sound cues and a ducked music bed, masters to −14 LUFS → docs/eprflow-demo.mp4
   npm run demo:screenshots      # → docs/screenshots/      npm run demo:thumbnail → docs/youtube-thumbnail.png
   ```
 
-  Scene lengths follow the narration (`demo/narration.json`); without it the film runs about two minutes with captions only. `DEMO_MUSIC=track.mp3` replaces the synthesized bed with your own track.
+  Scene lengths follow the narration (`demo/narration.json`), so every cut lands on the word it belongs to. `DEMO_MUSIC=track.mp3` replaces the synthesized bed with your own track; `DEMO_STEMS=1` also writes the raw and ducked bed to `demo/` for checking levels.
 
 ## Stack
 

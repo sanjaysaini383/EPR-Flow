@@ -12,7 +12,7 @@ Everything needed to submit EPRFlow on Devpost, ready to paste. Fill the two pla
 - [ ] **Eligibility.** Devpost lists the event as open to students aged 13+; companies and professional organisations are excluded. Confirm you qualify under the official rules before entering.
 - [ ] **Pre-existing work.** The official rules page could not be read from the build machine. The repo's first commit is 19 October 2026, one day before the 20 October start; the bulk of the work (phases 2–7, CI, AI providers, the waste impact view) was committed inside the window (list at the end). If the rules ask for it, describe what was built during the period.
 - [ ] **Public repository:** https://github.com/sanjaysaini383/EPR-Flow (public).
-- [ ] **Demo video, 2–3 minutes, on YouTube or Vimeo.** [eprflow-demo.mp4](eprflow-demo.mp4) is 2:38 and ready. Upload it with [youtube-thumbnail.png](youtube-thumbnail.png) and the description below, then paste the link into the README's hackathon section and the Devpost form.
+- [ ] **Demo video, 2–3 minutes, on YouTube or Vimeo.** [eprflow-demo.mp4](eprflow-demo.mp4) is 1:58 and ready. Upload it with [youtube-thumbnail.png](youtube-thumbnail.png) and the description below, then paste the link into the README's hackathon section and the Devpost form.
 - [ ] **Live URL** (optional, but it is most of the Feasibility score). Deploy per [DEPLOYMENT.md](DEPLOYMENT.md) with a *demo* Neon database seeded by `npm run db:seed`, set `AI_PROVIDER=fake` or a Gemini key, and paste the URL into the README and Devpost. Keep the demo accounts' password as `Demo@12345` so judges can log in.
 - [ ] **Devpost form.** Copy the sections below. Devpost's "Built with" field takes the tag list at the end.
 - [ ] **Theme-track paragraph.** Required for the Theme track; it is the first section below.
@@ -86,11 +86,11 @@ nextjs, typescript, react, tailwindcss, postgresql, prisma, neon, vercel, auth.j
 | Impact on the waste problem | 35% | Theme paragraph; Waste impact page (verified vs placed on market, held-back tonnes); fraud checks that stop fake recycling from being counted |
 | Technical execution | 25% | Pure, unit-tested domain layer; tenant-scoped data access; versioned regulation rules; AI extraction with schema validation and fallback; CI on every push |
 | Feasibility | 20% | Deployed on Vercel + Neon with cron, private file storage, rate limits and a security checklist; works without any AI key; honest placeholders for regulatory values |
-| Presentation & demo clarity | 20% | 2:38 narrated film that follows the problem → feature → impact arc with chapters; README that leads with the problem, the measurement and screenshots |
+| Presentation & demo clarity | 20% | 1:58 narrated film with no dead air: word-synced captions, sound cues on every highlight and a music bed that ducks under the voice, following the problem → feature → impact arc with chapters; README that leads with the problem, the measurement and screenshots |
 
-## The film (2:38) and the YouTube description
+## The film (1:58) and the YouTube description
 
-[docs/eprflow-demo.mp4](eprflow-demo.mp4) is recorded from the live app on the seeded demo company (`npm run demo:record`), narrated with Microsoft Edge's neural voice (`npm run demo:narrate`) and finished with `npm run demo:render`. Upload it unlisted or public, then paste this description (chapters make YouTube show a chaptered timeline):
+[docs/eprflow-demo.mp4](eprflow-demo.mp4) is recorded from the live app on the seeded demo company (`npm run demo:record`), narrated sentence by sentence with Microsoft Edge's neural voice (`npm run demo:narrate`) and finished with `npm run demo:render`, which cuts the loading waits, burns in word-synced captions, adds the sound cues and the music bed and masters the voice to −14 LUFS. Upload it unlisted or public, then paste this description (chapters make YouTube show a chaptered timeline):
 
 ```
 Proof that the plastic, electronics and batteries you sell actually get recycled.
@@ -106,17 +106,17 @@ Live:    <Vercel URL> (compliance@demo.eprflow.in / Demo@12345)
 
 ── Chapters ──
 0:00  Recycling you can't verify is just a story
-0:20  EPRFlow
-0:26  Dashboard — the strip that matters
-0:44  Targets computed from your own data
-1:00  AI reads the document, a person approves
-1:18  Fraud checks — a double-sold certificate, caught
-1:35  Waste impact in verified tonnes
-1:57  CPCB annual return in one click
-2:05  Deadlines and the audit log
-2:13  Consultant view
-2:18  The stack
-2:34  Recycling you can prove
+0:15  EPRFlow
+0:18  Dashboard — the strip that matters
+0:32  Targets computed from your own data
+0:45  AI reads the document, a person approves
+0:59  Fraud checks — a double-sold certificate, caught
+1:14  Waste impact in verified tonnes
+1:29  CPCB annual return in one click
+1:34  Deadlines and the audit log
+1:37  Consultant view
+1:40  The stack
+1:52  Recycling you can prove
 
 ── Notes ──
 Built for Arbiter Hacks V1, Theme track "Rethinking Waste". Every screen is the live app on a
@@ -130,7 +130,7 @@ Narration: Microsoft Edge neural TTS. Music: synthesized pad, generated by the r
 ## Side prizes worth claiming
 
 - **Best ML Usage.** The AI document reader is not a demo bolt-on: Gemini or Claude read certificates and invoices into one strict JSON schema, every field carries a confidence score, fields under 75% are listed for the reviewer first, warnings from the model (a hand-written correction, a missing GSTIN) become review notes, and nothing is saved until a person approves. Output is validated with Zod, the Gemini call retries on a fallback model when overloaded, token usage is stored per document, and uploads are rate-limited. See [src/lib/ai/extract.ts](../src/lib/ai/extract.ts) and [src/lib/domain/extraction/map.ts](../src/lib/domain/extraction/map.ts). Mention this explicitly in the Devpost "How we built it" section (already included above).
-- **Best Pitch.** The film opens with the problem and a number, names the product at 0:20, shows one proof per feature, and closes on the measurement. Keep the Devpost tagline identical to the film's closing line.
+- **Best Pitch.** The film opens with the problem and a number, names the product at 0:15, shows one proof per feature, and closes on the measurement. Keep the Devpost tagline identical to the film's closing line.
 
 ## Built during the hackathon window (commits since 20 October 2026)
 
